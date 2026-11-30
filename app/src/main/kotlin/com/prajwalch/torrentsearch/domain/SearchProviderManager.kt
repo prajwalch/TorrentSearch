@@ -2,12 +2,11 @@ package com.prajwalch.torrentsearch.domain
 
 import com.prajwalch.torrentsearch.data.repository.SettingsRepository
 import com.prajwalch.torrentsearch.data.repository.TorznabConfigRepository
+import com.prajwalch.torrentsearch.domain.model.BuiltinSearchProviderInfo
 import com.prajwalch.torrentsearch.domain.model.Category
-import com.prajwalch.torrentsearch.domain.model.CloudflareProtectionStatus
-import com.prajwalch.torrentsearch.domain.model.SearchProviderInfo
-import com.prajwalch.torrentsearch.domain.model.SearchProviderOrigin
-import com.prajwalch.torrentsearch.domain.model.SearchProviderSafety
+import com.prajwalch.torrentsearch.domain.model.SearchProviderLockStatus
 import com.prajwalch.torrentsearch.domain.model.TorznabConfig
+import com.prajwalch.torrentsearch.domain.model.TorznabSearchProviderInfo
 import com.prajwalch.torrentsearch.domain.model.isUnsafe
 import com.prajwalch.torrentsearch.network.NetworkClient
 import com.prajwalch.torrentsearch.provider.LatestTorrentsProvider
@@ -25,13 +24,13 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
-sealed interface ProtectionStatusUpdateResult {
-    data object Error : ProtectionStatusUpdateResult
+sealed interface LockStatusUpdateResult {
+    data object Error : LockStatusUpdateResult
 
     data class Success(
         val numLockedProviders: Int,
         val numUnlockedProviders: Int,
-    ) : ProtectionStatusUpdateResult
+    ) : LockStatusUpdateResult
 }
 
 /**
@@ -43,22 +42,23 @@ class SearchProviderManager(
     private val settingsRepository: SettingsRepository,
     private val networkClient: NetworkClient,
 ) {
-    /**
-     * Returns a [Flow] of [SearchProviderInfo]s of all providers.
-     */
-    fun getProviderInfos(): Flow<List<SearchProviderInfo>> =
+    fun getBuiltinProviderInfos(): Flow<List<BuiltinSearchProviderInfo>> =
+        combine(
+            settingsRepository.enabledProviderIds,
+            settingsRepository.unlockedProviderIds,
+        ) { enabledProviderIds, unlockedProviderIds ->
+            builtinProviders.toSearchProviderInfos(
+                enabledProviderIds = enabledProviderIds.orEmpty(),
+                unlockedProviderIds = unlockedProviderIds,
+            )
+        }
+
+    fun getTorznabProviderInfos(): Flow<List<TorznabSearchProviderInfo>> =
         combine(
             torznabConfigRepository.getAllConfigs(),
             settingsRepository.enabledProviderIds,
-            settingsRepository.unlockedProviderIds,
-        ) { torznabConfigs, enabledProviderIds, unlockedProviderIds ->
-            val enabledProviderIds = enabledProviderIds.orEmpty()
-
-            val builtinProviderInfos = builtinProviders
-                .toSearchProviderInfos(enabledProviderIds, unlockedProviderIds)
-            val torznabProviderInfos = torznabConfigs.toSearchProviderInfos(enabledProviderIds)
-
-            builtinProviderInfos + torznabProviderInfos
+        ) { torznabConfigs, enabledProviderIds ->
+            torznabConfigs.toSearchProviderInfos(enabledProviderIds.orEmpty())
         }
 
     /**
@@ -71,7 +71,13 @@ class SearchProviderManager(
      * Returns a [Flow] of enabled providers count.
      */
     fun getEnabledProvidersCount(): Flow<Int> =
-        getProviderInfos().map { infos -> infos.count { it.isEnabled } }
+        combine(
+            getBuiltinProviderInfos(),
+            getTorznabProviderInfos(),
+        ) { builtinProviderInfos, torznabProviderInfos ->
+            builtinProviderInfos.count { it.isEnabled } +
+                    torznabProviderInfos.count { it.isEnabled }
+        }
 
     /**
      * Returns instances of enabled providers, filtering them by their
@@ -194,9 +200,7 @@ class SearchProviderManager(
         settingsRepository.addEnabledProviderIds(filteredIds)
     }
 
-    private suspend fun filterLockedProviderIds(
-        ids: Set<SearchProviderId>,
-    ): Set<SearchProviderId> {
+    private suspend fun filterLockedProviderIds(ids: Set<SearchProviderId>): Set<SearchProviderId> {
         val unlockedProviderIds = settingsRepository.currentUnlockedProviderIds()
 
         // Torznab providers can't be locked, only built-ins can be.
@@ -205,6 +209,7 @@ class SearchProviderManager(
             .filter { !it.isCloudflareProtected || it.id in unlockedProviderIds }
             .map { it.id }
             .toSet()
+            .union(ids)
     }
 
     /**
@@ -281,50 +286,49 @@ class SearchProviderManager(
     /**
      * Updates the protection status of all protected providers.
      */
-    suspend fun updateProtectionStatus(): ProtectionStatusUpdateResult =
-        withContext(Dispatchers.IO) {
-            val protectedProviders = builtinProviders.filter { it.isCloudflareProtected }
-            var numLockedProviders = 0
-            var numFailedProviders = 0
+    suspend fun updateLockStatus(): LockStatusUpdateResult = withContext(Dispatchers.IO) {
+        val protectedProviders = builtinProviders.filter { it.isCloudflareProtected }
+        var numLockedProviders = 0
+        var numFailedProviders = 0
 
-            for (provider in protectedProviders) {
-                val providerId = provider.id
-                val cloudflareSolverUrl = provider.cloudflareSolverUrl ?: provider.url
+        for (provider in protectedProviders) {
+            val providerId = provider.id
+            val cloudflareSolverUrl = provider.cloudflareSolverUrl ?: provider.url
 
-                val isUrlChallenged = try {
-                    networkClient.isUrlChallenged(cloudflareSolverUrl)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    numFailedProviders += 1
-                    continue
-                }
-
-                if (!isUrlChallenged) {
-                    // Unlock it
-                    settingsRepository.addUnlockedProviderId(providerId)
-                    continue
-                }
-
-                // Lock
-                settingsRepository.removeUnlockedProviderId(providerId)
-                // Disable
-                settingsRepository.removeEnabledProviderId(providerId)
-                // Remove its cookie
-                NetworkClient.removeCookie(cloudflareSolverUrl)
-
-                numLockedProviders += 1
+            val isUrlChallenged = try {
+                networkClient.isUrlChallenged(cloudflareSolverUrl)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                numFailedProviders += 1
+                continue
             }
 
-            if (numFailedProviders == protectedProviders.size) {
-                ProtectionStatusUpdateResult.Error
-            } else {
-                ProtectionStatusUpdateResult.Success(
-                    numLockedProviders = numLockedProviders,
-                    numUnlockedProviders = protectedProviders.size - numLockedProviders,
-                )
+            if (!isUrlChallenged) {
+                // Unlock it
+                settingsRepository.addUnlockedProviderId(providerId)
+                continue
             }
+
+            // Lock
+            settingsRepository.removeUnlockedProviderId(providerId)
+            // Disable
+            settingsRepository.removeEnabledProviderId(providerId)
+            // Remove its cookie
+            NetworkClient.removeCookie(cloudflareSolverUrl)
+
+            numLockedProviders += 1
         }
+
+        if (numFailedProviders == protectedProviders.size) {
+            LockStatusUpdateResult.Error
+        } else {
+            LockStatusUpdateResult.Success(
+                numLockedProviders = numLockedProviders,
+                numUnlockedProviders = protectedProviders.size - numLockedProviders,
+            )
+        }
+    }
 
     /**
      * Resets current providers settings to default.
@@ -391,49 +395,42 @@ class SearchProviderManager(
 private fun List<SearchProvider>.toSearchProviderInfos(
     enabledProviderIds: Set<SearchProviderId>,
     unlockedProviderIds: Set<SearchProviderId>,
-): List<SearchProviderInfo> = map {
+): List<BuiltinSearchProviderInfo> = map {
     val isEnabled = it.id in enabledProviderIds
-    val protectionStatus = when {
-        !it.isCloudflareProtected -> CloudflareProtectionStatus.UnProtected
-        it.id in unlockedProviderIds -> CloudflareProtectionStatus.Unlocked
-        else -> CloudflareProtectionStatus.Locked
+    val lockStatus = when {
+        !it.isCloudflareProtected -> SearchProviderLockStatus.Open
+        it.id in unlockedProviderIds -> SearchProviderLockStatus.Unlocked
+        else -> SearchProviderLockStatus.Locked
     }
 
-    it.toSearchProviderInfo(
-        isEnabled = isEnabled,
-        protectionStatus = protectionStatus,
-    )
+    it.toSearchProviderInfo(isEnabled = isEnabled, lockStatus = lockStatus)
 }
 
 private fun SearchProvider.toSearchProviderInfo(
     isEnabled: Boolean,
-    protectionStatus: CloudflareProtectionStatus,
-) = SearchProviderInfo(
+    lockStatus: SearchProviderLockStatus,
+) = BuiltinSearchProviderInfo(
     id = this.id,
     name = this.name,
     url = this.url,
     cloudflareSolverUrl = this.cloudflareSolverUrl,
     supportedCategories = this.supportedCategories,
     safety = this.safety,
-    origin = SearchProviderOrigin.Builtin,
-    cloudflareProtectionStatus = protectionStatus,
+    lockStatus = lockStatus,
     isEnabled = isEnabled,
 )
 
 private fun List<TorznabConfig>.toSearchProviderInfos(
     enabledProviderIds: Set<SearchProviderId>,
-): List<SearchProviderInfo> = map {
+): List<TorznabSearchProviderInfo> = map {
     it.toSearchProviderInfo(it.id in enabledProviderIds)
 }
 
 private fun TorznabConfig.toSearchProviderInfo(isEnabled: Boolean) =
-    SearchProviderInfo(
+    TorznabSearchProviderInfo(
         id = this.id,
         name = this.searchProviderName,
         url = this.url,
         supportedCategories = this.supportedCategories,
-        safety = SearchProviderSafety.Safe,
-        origin = SearchProviderOrigin.Torznab,
-        cloudflareProtectionStatus = CloudflareProtectionStatus.UnProtected,
         isEnabled = isEnabled,
     )

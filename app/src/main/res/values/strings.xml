@@ -225,6 +225,11 @@
     <string name="search_providers_protection_locked">Locked</string>
     <string name="search_providers_protection_unlocked">Unlocked</string>
     <string name="search_providers_search_hint">Search providers</string>
+    <string name="search_providers_no_torznab_providers">No Torznab providers to show</string>
+    <string name="search_providers_button_add">Add</string>
+    <string name="search_providers_tab_builtins">Built-ins</string>
+    <string name="search_providers_group_locked">Locked</string>
+    <string name="search_providers_group_ready">Ready</string>
 
     <string name="settings_screen_title">Settings</string>
     <string name="settings_group_appearance">Appearance</string>

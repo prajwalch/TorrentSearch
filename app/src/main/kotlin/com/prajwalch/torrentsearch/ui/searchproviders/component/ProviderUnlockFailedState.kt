@@ -15,7 +15,7 @@ import com.prajwalch.torrentsearch.ui.component.ContentState
 import com.prajwalch.torrentsearch.ui.component.ContentStateDefaults
 
 @Composable
-fun ChallengeSolveErrorState(
+fun ProviderUnlockFailedState(
     error: String,
     onTryAgain: () -> Unit,
     modifier: Modifier = Modifier,

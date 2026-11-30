@@ -98,6 +98,7 @@ fun CloudflareChallengeBottomSheet(
                 contentAlignment = Alignment.Center,
             ) {
                 val webViewAlpha by animateFloatAsState(if (showWebView) 1f else 0f)
+
                 if (challengeSolveState == ChallengeSolveState.Solving) {
                     BoxedCloudflareWebView(
                         modifier = Modifier.alpha(webViewAlpha),
@@ -124,7 +125,7 @@ fun CloudflareChallengeBottomSheet(
                             }
 
                             is ChallengeSolveState.Error -> {
-                                ChallengeSolveErrorState(
+                                ProviderUnlockFailedState(
                                     modifier = Modifier.fillMaxWidth(),
                                     error = solveState.error.displayName(),
                                     onTryAgain = {

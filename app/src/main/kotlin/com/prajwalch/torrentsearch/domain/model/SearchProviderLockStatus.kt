@@ -1,21 +1,21 @@
 package com.prajwalch.torrentsearch.domain.model
 
 /**
- * Status of the protection.
+ * Status of the lock.
  */
-enum class CloudflareProtectionStatus {
+enum class SearchProviderLockStatus {
     /**
      * Not protected at all.
      */
-    UnProtected,
+    Open,
 
     /**
-     * Protected but not unlocked yet.
+     * Not unlocked yet.
      */
     Locked,
 
     /**
-     * Protected but already unlocked.
+     * Already unlocked.
      */
     Unlocked,
 }

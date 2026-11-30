@@ -6,7 +6,7 @@ import androidx.lifecycle.viewModelScope
 
 import com.prajwalch.torrentsearch.data.repository.SearchHistoryRepository
 import com.prajwalch.torrentsearch.data.repository.SettingsRepository
-import com.prajwalch.torrentsearch.domain.ProtectionStatusUpdateResult
+import com.prajwalch.torrentsearch.domain.LockStatusUpdateResult
 import com.prajwalch.torrentsearch.domain.SearchProviderManager
 import com.prajwalch.torrentsearch.domain.model.Category
 
@@ -158,11 +158,11 @@ class HomeViewModel(
 
             _providersCheckState.value = ProvidersCheckState.Checking
 
-            val result = searchProviderManager.updateProtectionStatus()
+            val result = searchProviderManager.updateLockStatus()
             _providersCheckState.value = when (result) {
-                ProtectionStatusUpdateResult.Error -> ProvidersCheckState.Error
+                LockStatusUpdateResult.Error -> ProvidersCheckState.Error
 
-                is ProtectionStatusUpdateResult.Success -> {
+                is LockStatusUpdateResult.Success -> {
                     ProvidersCheckState.Complete(
                         result.numLockedProviders,
                         result.numUnlockedProviders,
@@ -208,11 +208,11 @@ class HomeViewModel(
         viewModelScope.launch {
             _providersCheckState.value = ProvidersCheckState.Checking
 
-            val result = searchProviderManager.updateProtectionStatus()
+            val result = searchProviderManager.updateLockStatus()
             _providersCheckState.value = when (result) {
-                ProtectionStatusUpdateResult.Error -> ProvidersCheckState.Error
+                LockStatusUpdateResult.Error -> ProvidersCheckState.Error
 
-                is ProtectionStatusUpdateResult.Success -> {
+                is LockStatusUpdateResult.Success -> {
                     ProvidersCheckState.Complete(
                         result.numLockedProviders,
                         result.numUnlockedProviders,

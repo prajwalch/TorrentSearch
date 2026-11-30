@@ -25,23 +25,19 @@ import com.prajwalch.torrentsearch.domain.model.Category
 import com.prajwalch.torrentsearch.ui.categoryStringResource
 import com.prajwalch.torrentsearch.ui.component.RoundedDropdownMenu
 import com.prajwalch.torrentsearch.ui.iconResId
-import com.prajwalch.torrentsearch.ui.searchproviders.SearchProviderProtection
+import com.prajwalch.torrentsearch.ui.searchproviders.BuiltinProviderFilter
 import com.prajwalch.torrentsearch.ui.theme.spaces
 
 @Composable
-fun SearchProviderFilterRow(
+fun BuiltinProviderFilterRow(
     category: Category,
     onCategorySelect: (Category) -> Unit,
-    protection: SearchProviderProtection?,
-    onProtectionSelect: (SearchProviderProtection) -> Unit,
+    lock: BuiltinProviderFilter.Lock?,
+    onLockSelect: (BuiltinProviderFilter.Lock) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var showCategoryDropdownMenu by rememberSaveable(category) {
-        mutableStateOf(false)
-    }
-    var showProtectionDropdownMenu by rememberSaveable(protection) {
-        mutableStateOf(false)
-    }
+    var showCategoryDropdownMenu by rememberSaveable(category) { mutableStateOf(false) }
+    var showLockDropdownMenu by rememberSaveable(lock) { mutableStateOf(false) }
 
     Row(
         modifier = modifier,
@@ -61,15 +57,15 @@ fun SearchProviderFilterRow(
         }
 
         Box {
-            ProtectionFilterChip(
-                protection = protection,
-                onClick = { showProtectionDropdownMenu = true },
+            LockFilterChip(
+                lock = lock,
+                onClick = { showLockDropdownMenu = true },
             )
-            ProtectionDropdownMenu(
-                expanded = showProtectionDropdownMenu,
-                onDismiss = { showProtectionDropdownMenu = false },
-                selectedProtection = protection,
-                onProtectionSelect = onProtectionSelect,
+            LockDropdownMenu(
+                expanded = showLockDropdownMenu,
+                onDismiss = { showLockDropdownMenu = false },
+                selectedLock = lock,
+                onLockSelect = onLockSelect,
             )
         }
     }
@@ -111,48 +107,18 @@ private fun CategoryFilterChip(
 }
 
 @Composable
-private fun CategoryDropdownMenu(
-    expanded: Boolean,
-    onDismiss: () -> Unit,
-    selectedCategory: Category?,
-    onCategorySelect: (Category) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    RoundedDropdownMenu(
-        modifier = modifier,
-        expanded = expanded,
-        onDismissRequest = onDismiss,
-    ) {
-        Category.entries.forEach {
-            DropdownMenuItem(
-                text = { Text(categoryStringResource(it)) },
-                onClick = { onCategorySelect(it) },
-                trailingIcon = {
-                    if (it == selectedCategory) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_check),
-                            contentDescription = null,
-                        )
-                    }
-                },
-            )
-        }
-    }
-}
-
-@Composable
-private fun ProtectionFilterChip(
-    protection: SearchProviderProtection?,
+private fun LockFilterChip(
+    lock: BuiltinProviderFilter.Lock?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val isSelected = protection != null
+    val isSelected = lock != null
     val label = if (isSelected) {
-        protection.displayName()
+        lock.displayName()
     } else {
         stringResource(R.string.search_providers_chip_protection)
     }
-    val leadingIconResId = protection.iconResId()
+    val leadingIconResId = lock.iconResId()
 
     FilterChip(
         modifier = modifier,
@@ -177,11 +143,11 @@ private fun ProtectionFilterChip(
 }
 
 @Composable
-private fun SearchProviderProtection.displayName(): String {
+private fun BuiltinProviderFilter.Lock.displayName(): String {
     val resId = when (this) {
-        SearchProviderProtection.Protected -> R.string.search_providers_protection_protected
-        SearchProviderProtection.Locked -> R.string.search_providers_protection_locked
-        SearchProviderProtection.Unlocked -> R.string.search_providers_protection_unlocked
+        BuiltinProviderFilter.Lock.All -> R.string.search_providers_protection_protected
+        BuiltinProviderFilter.Lock.Locked -> R.string.search_providers_protection_locked
+        BuiltinProviderFilter.Lock.Unlocked -> R.string.search_providers_protection_unlocked
     }
 
     return stringResource(resId)
@@ -189,19 +155,19 @@ private fun SearchProviderProtection.displayName(): String {
 
 @DrawableRes
 @Composable
-private fun SearchProviderProtection?.iconResId(): Int = when (this) {
-    SearchProviderProtection.Protected -> R.drawable.ic_shield
-    SearchProviderProtection.Locked -> R.drawable.ic_shield_lock
-    SearchProviderProtection.Unlocked -> R.drawable.ic_shield_checked
+private fun BuiltinProviderFilter.Lock?.iconResId(): Int = when (this) {
+    BuiltinProviderFilter.Lock.All -> R.drawable.ic_shield
+    BuiltinProviderFilter.Lock.Locked -> R.drawable.ic_shield_lock
+    BuiltinProviderFilter.Lock.Unlocked -> R.drawable.ic_shield_checked
     null -> R.drawable.ic_shield
 }
 
 @Composable
-private fun ProtectionDropdownMenu(
+private fun LockDropdownMenu(
     expanded: Boolean,
     onDismiss: () -> Unit,
-    selectedProtection: SearchProviderProtection?,
-    onProtectionSelect: (SearchProviderProtection) -> Unit,
+    selectedLock: BuiltinProviderFilter.Lock?,
+    onLockSelect: (BuiltinProviderFilter.Lock) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     RoundedDropdownMenu(
@@ -209,12 +175,12 @@ private fun ProtectionDropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
     ) {
-        SearchProviderProtection.entries.forEach {
+        BuiltinProviderFilter.Lock.entries.forEach {
             DropdownMenuItem(
                 text = { Text(it.name) },
-                onClick = { onProtectionSelect(it) },
+                onClick = { onLockSelect(it) },
                 trailingIcon = {
-                    if (it == selectedProtection) {
+                    if (it == selectedLock) {
                         Icon(
                             painter = painterResource(R.drawable.ic_check),
                             contentDescription = null,

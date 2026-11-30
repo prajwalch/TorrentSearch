@@ -3,9 +3,9 @@ package com.prajwalch.torrentsearch.domain.model
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 
 /**
- * High-level information of the search provider.
+ * High-level information of the builtin search provider.
  */
-data class SearchProviderInfo(
+data class BuiltinSearchProviderInfo(
     /**
      * Unique ID of the provider.
      */
@@ -31,13 +31,35 @@ data class SearchProviderInfo(
      */
     val safety: SearchProviderSafety,
     /**
-     * Origin of the provider.
+     * Current lock status of the provider.
      */
-    val origin: SearchProviderOrigin,
+    val lockStatus: SearchProviderLockStatus,
     /**
-     * Current protection status of the provider.
+     * Indicates whether the provider is currently enabled.
      */
-    val cloudflareProtectionStatus: CloudflareProtectionStatus,
+    val isEnabled: Boolean,
+)
+
+/**
+ * High-level information of the Torznab search provider.
+ */
+data class TorznabSearchProviderInfo(
+    /**
+     * Unique ID of the provider.
+     */
+    val id: SearchProviderId,
+    /**
+     * Name of the provider.
+     */
+    val name: String,
+    /**
+     * Homepage URL of the provider.
+     */
+    val url: String,
+    /**
+     * Set of categories supported by the provider.
+     */
+    val supportedCategories: Set<Category> = emptySet(),
     /**
      * Indicates whether the provider is currently enabled.
      */

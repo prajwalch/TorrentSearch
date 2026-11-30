@@ -3,11 +3,12 @@ package com.prajwalch.torrentsearch.ui.searchproviders
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 
-import com.prajwalch.torrentsearch.domain.ProtectionStatusUpdateResult
+import com.prajwalch.torrentsearch.domain.LockStatusUpdateResult
 import com.prajwalch.torrentsearch.domain.SearchProviderManager
+import com.prajwalch.torrentsearch.domain.model.BuiltinSearchProviderInfo
 import com.prajwalch.torrentsearch.domain.model.Category
-import com.prajwalch.torrentsearch.domain.model.CloudflareProtectionStatus
-import com.prajwalch.torrentsearch.domain.model.SearchProviderInfo
+import com.prajwalch.torrentsearch.domain.model.SearchProviderLockStatus
+import com.prajwalch.torrentsearch.domain.model.TorznabSearchProviderInfo
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 
 import kotlinx.coroutines.Dispatchers
@@ -26,32 +27,50 @@ import org.koin.core.annotation.KoinViewModel
 import kotlin.time.Duration.Companion.seconds
 
 data class SearchProvidersUiState(
-    val searchProviders: List<SearchProviderInfo> = emptyList(),
-    val filter: SearchProviderFilter = SearchProviderFilter(),
-    val totalNumProviders: Int = 0,
+    val builtinProvidersState: BuiltinProvidersState = BuiltinProvidersState(),
+    val torznabProvidersState: TorznabProvidersState = TorznabProvidersState(),
+    val providersCheckState: ProvidersCheckState = ProvidersCheckState.Idle,
+    val totalProvidersCount: Int = 0,
     val enabledProvidersCount: Int = 0,
-    val protectionUpdateState: ProtectionUpdateState = ProtectionUpdateState.Idle,
-)
+) {
+    val builtinProvidersCount: Int
+        get() = builtinProvidersState.readyProviders.size +
+                builtinProvidersState.lockedProviders.size
 
-data class SearchProviderFilter(
-    val category: Category = Category.All,
-    val protection: SearchProviderProtection? = null,
-)
-
-enum class SearchProviderProtection {
-    Protected,
-    Locked,
-    Unlocked,
+    val torznabProvidersCount: Int
+        get() = torznabProvidersState.providers.size
 }
 
-sealed interface ProtectionUpdateState {
-    data object Idle : ProtectionUpdateState
-    data object Updating : ProtectionUpdateState
-    data object Error : ProtectionUpdateState
+data class BuiltinProvidersState(
+    val readyProviders: List<BuiltinSearchProviderInfo> = emptyList(),
+    val lockedProviders: List<BuiltinSearchProviderInfo> = emptyList(),
+    val filter: BuiltinProviderFilter = BuiltinProviderFilter(),
+)
+
+data class BuiltinProviderFilter(
+    val category: Category = Category.All,
+    val lock: Lock? = null,
+) {
+    enum class Lock {
+        All,
+        Locked,
+        Unlocked,
+    }
+}
+
+data class TorznabProvidersState(
+    val providers: List<TorznabSearchProviderInfo> = emptyList(),
+    val category: Category = Category.All,
+)
+
+sealed interface ProvidersCheckState {
+    data object Idle : ProvidersCheckState
+    data object Checking : ProvidersCheckState
+    data object Error : ProvidersCheckState
     data class Complete(
         val numLockedProviders: Int,
         val numUnlockedProviders: Int,
-    ) : ProtectionUpdateState
+    ) : ProvidersCheckState
 }
 
 /** ViewModel which handles the business logic of Search providers screen. */
@@ -59,39 +78,37 @@ sealed interface ProtectionUpdateState {
 class SearchProvidersViewModel(
     private val searchProviderManager: SearchProviderManager,
 ) : ViewModel() {
-    private val providerInfosProcessor =
-        SearchProviderInfosProcessor(searchProviderManager.getProviderInfos())
+    private val filterQuery = MutableStateFlow("")
 
-    private val protectionUpdateState =
-        MutableStateFlow<ProtectionUpdateState>(ProtectionUpdateState.Idle)
+    private val checkState = MutableStateFlow<ProvidersCheckState>(ProvidersCheckState.Idle)
+
+    private val builtinProvidersProcessor =
+        BuiltinProvidersProcessor(
+            searchProviderManager.getBuiltinProviderInfos(),
+            filterQuery,
+        )
+
+    private val torznabProvidersProcessor =
+        TorznabProvidersProcessor(
+            searchProviderManager.getTorznabProviderInfos(),
+            filterQuery,
+        )
 
     val uiState: StateFlow<SearchProvidersUiState> =
         combine(
-            providerInfosProcessor.result,
-            protectionUpdateState,
+            builtinProvidersProcessor.result,
+            torznabProvidersProcessor.result,
+            checkState,
             searchProviderManager.getProvidersCount(),
             searchProviderManager.getEnabledProvidersCount(),
-        ) {
-                processorResult,
-                protectionUpdateState,
-                providersCount,
-                enabledProvidersCount,
-            ->
-            SearchProvidersUiState(
-                filter = processorResult.filter,
-                searchProviders = processorResult.infos,
-                totalNumProviders = providersCount,
-                enabledProvidersCount = enabledProvidersCount,
-                protectionUpdateState = protectionUpdateState,
-            )
-        }.stateIn(
+            ::SearchProvidersUiState,
+        ).stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5.seconds),
             initialValue = SearchProvidersUiState(),
         )
 
-    /** Enables/disables search provider matching the specified ID. */
-    fun enableSearchProvider(providerId: SearchProviderId, enable: Boolean) {
+    fun enableProvider(providerId: SearchProviderId, enable: Boolean) {
         viewModelScope.launch {
             if (enable) {
                 searchProviderManager.enableProvider(providerId)
@@ -101,71 +118,26 @@ class SearchProvidersViewModel(
         }
     }
 
-    /** Enables all search providers. */
-    fun enableAllSearchProviders() {
+    fun enableAllProviders() {
         viewModelScope.launch {
             // Respect filter.
-            val providerIds = uiState.value.searchProviders.map { it.id }.toSet()
+            val providerIds = with(uiState.value) {
+                (builtinProvidersState.readyProviders.map { it.id } +
+                        torznabProvidersState.providers.map { it.id }).toSet()
+            }
             searchProviderManager.enableProvidersByIds(providerIds)
         }
     }
 
-    /** Disables all search providers. */
-    fun disableAllSearchProviders() {
+    fun disableAllProviders() {
         viewModelScope.launch {
-            // Respect filter.
-            val providerIds = uiState.value.searchProviders.map { it.id }.toSet()
+            // Respect filter
+            val providerIds = with(uiState.value) {
+                (builtinProvidersState.readyProviders.map { it.id } +
+                        torznabProvidersState.providers.map { it.id }).toSet()
+            }
             searchProviderManager.disableProviderByIds(providerIds)
         }
-    }
-
-    fun updateProtectionStatus() {
-        protectionUpdateState.value = ProtectionUpdateState.Updating
-
-        viewModelScope.launch {
-            val result = searchProviderManager.updateProtectionStatus()
-
-            protectionUpdateState.value = when (result) {
-                ProtectionStatusUpdateResult.Error -> ProtectionUpdateState.Error
-                is ProtectionStatusUpdateResult.Success -> {
-                    ProtectionUpdateState.Complete(
-                        result.numLockedProviders,
-                        result.numUnlockedProviders,
-                    )
-                }
-            }
-        }
-    }
-
-    fun resetProtectionUpdateState() {
-        protectionUpdateState.value = ProtectionUpdateState.Idle
-    }
-
-    /** Resets enabled search providers to default. */
-    fun resetEnabledSearchProvidersToDefault() {
-        viewModelScope.launch {
-            searchProviderManager.resetToDefault()
-        }
-    }
-
-    /** Deletes the Torznab search provider that matches the specified ID. */
-    fun deleteTorznabConfig(id: String) {
-        viewModelScope.launch {
-            searchProviderManager.deleteTorznabConfig(id)
-        }
-    }
-
-    fun filterSearchProviders(query: String) {
-        providerInfosProcessor.filterByQuery(query)
-    }
-
-    /** Selects/unselects the given category. */
-    fun toggleCategory(category: Category) {
-        providerInfosProcessor.toggleCategory(category)
-    }
-
-    fun toggleProviderProtection(protection: SearchProviderProtection) {
-        providerInfosProcessor.toggleProviderProtection(protection)
     }
 
     fun unlockAndEnableProvider(id: SearchProviderId) {
@@ -174,55 +146,105 @@ class SearchProvidersViewModel(
             searchProviderManager.enableProvider(id)
         }
     }
+
+    fun checkProviders() {
+        checkState.value = ProvidersCheckState.Checking
+
+        viewModelScope.launch {
+            val result = searchProviderManager.updateLockStatus()
+            checkState.value = when (result) {
+                LockStatusUpdateResult.Error -> ProvidersCheckState.Error
+                is LockStatusUpdateResult.Success -> {
+                    ProvidersCheckState.Complete(
+                        numLockedProviders = result.numLockedProviders,
+                        numUnlockedProviders = result.numUnlockedProviders,
+                    )
+                }
+            }
+        }
+    }
+
+    fun resetProvidersCheckState() {
+        checkState.value = ProvidersCheckState.Idle
+    }
+
+    fun resetSettingsToDefault() {
+        viewModelScope.launch {
+            searchProviderManager.resetToDefault()
+        }
+    }
+
+    fun deleteTorznabConfig(id: String) {
+        viewModelScope.launch {
+            searchProviderManager.deleteTorznabConfig(id)
+        }
+    }
+
+    fun filterAllProvidersByQuery(query: String) {
+        filterQuery.value = query
+    }
+
+    fun filterBuiltinProvidersByCategory(category: Category) {
+        builtinProvidersProcessor.changeFilterCategory(category)
+    }
+
+    fun filterBuiltinProvidersByLock(lock: BuiltinProviderFilter.Lock) {
+        builtinProvidersProcessor.changeFilterLockStatus(lock)
+    }
+
+    fun filterTorznabProvidersByCategory(category: Category) {
+        torznabProvidersProcessor.changeFilterCategory(category)
+    }
 }
 
-private class SearchProviderInfosProcessor(
-    searchProviderInfos: Flow<List<SearchProviderInfo>>,
+private class BuiltinProvidersProcessor(
+    infos: Flow<List<BuiltinSearchProviderInfo>>,
+    filterQuery: Flow<String>,
 ) {
-    data class ProcessResult(
-        val infos: List<SearchProviderInfo>,
-        val filter: SearchProviderFilter,
-    )
+    private val filter = MutableStateFlow(BuiltinProviderFilter())
 
-    private val query = MutableStateFlow("")
-    private val filter = MutableStateFlow(SearchProviderFilter())
+    val result: Flow<BuiltinProvidersState> =
+        combine(infos, filterQuery, filter, ::process)
+            .flowOn(Dispatchers.Default)
 
-    val result: Flow<ProcessResult> =
-        combine(
-            searchProviderInfos,
-            query,
-            filter,
-            ::processProviderInfos,
-        ).flowOn(Dispatchers.Default)
-
-    private fun processProviderInfos(
-        infos: List<SearchProviderInfo>,
+    private fun process(
+        infos: List<BuiltinSearchProviderInfo>,
         query: String,
-        filter: SearchProviderFilter,
-    ): ProcessResult {
+        filter: BuiltinProviderFilter,
+    ): BuiltinProvidersState {
         val predicates = buildFilterPredicates(query, filter)
         val filteredInfos = infos.filter { info ->
             predicates.all { predicate -> predicate(info) }
         }
+        val readyProviders = filteredInfos.filter {
+            it.lockStatus != SearchProviderLockStatus.Locked
+        }
+        val lockedProviders = filteredInfos.filter {
+            it.lockStatus == SearchProviderLockStatus.Locked
+        }
 
-        return ProcessResult(filteredInfos, filter)
+        return BuiltinProvidersState(
+            readyProviders = readyProviders,
+            lockedProviders = lockedProviders,
+            filter = filter,
+        )
     }
 
     private fun buildFilterPredicates(
         query: String,
-        filter: SearchProviderFilter,
-    ): List<(SearchProviderInfo) -> Boolean> = buildList {
-        when (filter.protection) {
-            SearchProviderProtection.Protected -> add {
-                it.cloudflareProtectionStatus != CloudflareProtectionStatus.UnProtected
+        filter: BuiltinProviderFilter,
+    ): List<(BuiltinSearchProviderInfo) -> Boolean> = buildList {
+        when (filter.lock) {
+            BuiltinProviderFilter.Lock.All -> add {
+                it.lockStatus != SearchProviderLockStatus.Open
             }
 
-            SearchProviderProtection.Locked -> add {
-                it.cloudflareProtectionStatus == CloudflareProtectionStatus.Locked
+            BuiltinProviderFilter.Lock.Locked -> add {
+                it.lockStatus == SearchProviderLockStatus.Locked
             }
 
-            SearchProviderProtection.Unlocked -> add {
-                it.cloudflareProtectionStatus == CloudflareProtectionStatus.Unlocked
+            BuiltinProviderFilter.Lock.Unlocked -> add {
+                it.lockStatus == SearchProviderLockStatus.Unlocked
             }
 
             else -> {}
@@ -237,17 +259,52 @@ private class SearchProviderInfosProcessor(
         }
     }
 
-    fun filterByQuery(query: String) {
-        this.query.value = query
-    }
-
-    fun toggleCategory(category: Category) {
+    fun changeFilterCategory(category: Category) {
         filter.update { it.copy(category = category) }
     }
 
-    fun toggleProviderProtection(protection: SearchProviderProtection) {
-        filter.update {
-            it.copy(protection = if (it.protection == protection) null else protection)
+    fun changeFilterLockStatus(lock: BuiltinProviderFilter.Lock) {
+        filter.update { it.copy(lock = if (it.lock == lock) null else lock) }
+    }
+}
+
+private class TorznabProvidersProcessor(
+    infos: Flow<List<TorznabSearchProviderInfo>>,
+    filterQuery: Flow<String>,
+) {
+    private val filterCategory = MutableStateFlow(Category.All)
+
+    val result: Flow<TorznabProvidersState> =
+        combine(infos, filterQuery, filterCategory, ::process)
+            .flowOn(Dispatchers.Default)
+
+    private fun process(
+        infos: List<TorznabSearchProviderInfo>,
+        query: String,
+        category: Category,
+    ): TorznabProvidersState {
+        val filterPredicates = buildFilterPredicates(query, category)
+        val filteredInfos = infos.filter { info ->
+            filterPredicates.all { predicate -> predicate(info) }
         }
+
+        return TorznabProvidersState(providers = filteredInfos, category = category)
+    }
+
+    private fun buildFilterPredicates(
+        query: String,
+        category: Category,
+    ): List<(TorznabSearchProviderInfo) -> Boolean> = buildList {
+        if (category != Category.All) {
+            add { it.supportedCategories.contains(category) }
+        }
+
+        if (query.isNotBlank()) {
+            add { it.name.contains(query, ignoreCase = true) }
+        }
+    }
+
+    fun changeFilterCategory(category: Category) {
+        filterCategory.value = category
     }
 }

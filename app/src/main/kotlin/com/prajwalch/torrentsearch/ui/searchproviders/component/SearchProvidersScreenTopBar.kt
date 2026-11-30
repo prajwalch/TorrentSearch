@@ -31,7 +31,7 @@ fun SearchProvidersScreenTopBar(
     onToggleSearchBar: () -> Unit,
     onEnableAll: () -> Unit,
     onDisableAll: () -> Unit,
-    onUpdateProtectionStatus: () -> Unit,
+    onCheckProviders: () -> Unit,
     onResetToDefault: () -> Unit,
     modifier: Modifier = Modifier,
     subtitle: @Composable (() -> Unit)? = null,
@@ -74,22 +74,10 @@ fun SearchProvidersScreenTopBar(
                 TopBarOverflowMenu(
                     expanded = showOverflowMenu,
                     onDismiss = { showOverflowMenu = false },
-                    onEnableAll = {
-                        onEnableAll()
-                        showOverflowMenu = false
-                    },
-                    onDisableAll = {
-                        onDisableAll()
-                        showOverflowMenu = false
-                    },
-                    onUpdateProtectionStatus = {
-                        onUpdateProtectionStatus()
-                        showOverflowMenu = false
-                    },
-                    onResetToDefault = {
-                        onResetToDefault()
-                        showOverflowMenu = false
-                    },
+                    onEnableAll = { onEnableAll(); showOverflowMenu = false },
+                    onDisableAll = { onDisableAll(); showOverflowMenu = false },
+                    onCheckProviders = { onCheckProviders(); showOverflowMenu = false },
+                    onResetToDefault = { onResetToDefault(); showOverflowMenu = false },
                 )
             }
         },
@@ -119,7 +107,7 @@ private fun TopBarOverflowMenu(
     onDismiss: () -> Unit,
     onEnableAll: () -> Unit,
     onDisableAll: () -> Unit,
-    onUpdateProtectionStatus: () -> Unit,
+    onCheckProviders: () -> Unit,
     onResetToDefault: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -164,7 +152,7 @@ private fun TopBarOverflowMenu(
             text = {
                 Text(stringResource(R.string.search_providers_action_update_protection_status))
             },
-            onClick = onUpdateProtectionStatus,
+            onClick = onCheckProviders,
         )
         DropdownMenuItem(
             leadingIcon = {

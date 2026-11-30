@@ -39,28 +39,6 @@ fun NSFWBadge(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun SearchProviderBadge(name: String, modifier: Modifier = Modifier) {
-    Badge(
-        modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-    ) {
-        Text(text = name)
-    }
-}
-
-@Composable
-fun TorznabBadge(modifier: Modifier = Modifier) {
-    Badge(
-        modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-    ) {
-        Text(text = stringResource(R.string.torznab))
-    }
-}
-
-@Composable
 fun UnsafeBadge(modifier: Modifier = Modifier) {
     Badge(
         modifier = modifier,

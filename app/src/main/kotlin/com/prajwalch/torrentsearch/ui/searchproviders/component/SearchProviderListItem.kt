@@ -26,6 +26,7 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -39,14 +40,12 @@ import androidx.compose.ui.unit.dp
 
 import com.prajwalch.torrentsearch.R
 import com.prajwalch.torrentsearch.domain.model.Category
-import com.prajwalch.torrentsearch.domain.model.CloudflareProtectionStatus
-import com.prajwalch.torrentsearch.domain.model.SearchProviderOrigin
+import com.prajwalch.torrentsearch.domain.model.SearchProviderLockStatus
 import com.prajwalch.torrentsearch.domain.model.SearchProviderSafety
 import com.prajwalch.torrentsearch.domain.model.isUnsafe
 import com.prajwalch.torrentsearch.ui.component.BadgeRow
 import com.prajwalch.torrentsearch.ui.component.CategoryBadge
 import com.prajwalch.torrentsearch.ui.component.TextUrl
-import com.prajwalch.torrentsearch.ui.component.TorznabBadge
 import com.prajwalch.torrentsearch.ui.component.UnsafeBadge
 import com.prajwalch.torrentsearch.ui.theme.spaces
 
@@ -56,12 +55,11 @@ fun SearchProviderListItem(
     name: String,
     url: String,
     supportedCategories: Set<Category>,
-    origin: SearchProviderOrigin,
     safety: SearchProviderSafety,
-    protectionStatus: CloudflareProtectionStatus,
+    lockStatus: SearchProviderLockStatus,
     enabled: Boolean,
     onEnable: (Boolean) -> Unit,
-    onUnlockProtection: () -> Unit,
+    onUnlock: () -> Unit,
     onShowUnsafeReason: (resId: Int) -> Unit,
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
@@ -79,7 +77,7 @@ fun SearchProviderListItem(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(name)
-                SearchProviderProtectionStatus(protectionStatus)
+                LockStatusIcon(lockStatus)
             }
         },
         trailingContent = {
@@ -87,15 +85,13 @@ fun SearchProviderListItem(
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.extraSmall),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if ((origin == SearchProviderOrigin.Builtin) &&
-                    (safety is SearchProviderSafety.Unsafe)
-                ) {
+                if (safety is SearchProviderSafety.Unsafe) {
                     QuestionMarkButton(onClick = { onShowUnsafeReason(safety.reason) })
                 }
 
-                Crossfade(protectionStatus) { providerProtectionStatus ->
-                    if (providerProtectionStatus == CloudflareProtectionStatus.Locked) {
-                        LockOpenButton(onClick = onUnlockProtection)
+                Crossfade(lockStatus) { providerProtectionStatus ->
+                    if (providerProtectionStatus == SearchProviderLockStatus.Locked) {
+                        LockOpenButton(onClick = onUnlock)
                     } else {
                         Switch(checked = enabled, onCheckedChange = onEnable)
                     }
@@ -109,15 +105,12 @@ fun SearchProviderListItem(
                     alignment = Alignment.CenterVertically,
                 ),
             ) {
-                SearchProviderUrl(url)
+                HomepageUrl(url)
                 SupportedCategories(
                     categories = supportedCategories,
                     containerColor = colors.containerColor,
                 )
-                BadgeRow {
-                    if (origin == SearchProviderOrigin.Torznab) TorznabBadge()
-                    if (safety.isUnsafe()) UnsafeBadge()
-                }
+                if (safety.isUnsafe()) UnsafeBadge()
             }
         },
         colors = colors,
@@ -125,13 +118,13 @@ fun SearchProviderListItem(
 }
 
 @Composable
-private fun SearchProviderProtectionStatus(
-    protectionStatus: CloudflareProtectionStatus,
+private fun LockStatusIcon(
+    lockStatus: SearchProviderLockStatus,
     modifier: Modifier = Modifier,
 ) {
-    Crossfade(modifier = modifier, targetState = protectionStatus) { status ->
+    Crossfade(modifier = modifier, targetState = lockStatus) { status ->
         when (status) {
-            CloudflareProtectionStatus.Locked -> {
+            SearchProviderLockStatus.Locked -> {
                 Icon(
                     painter = painterResource(R.drawable.ic_shield_lock),
                     contentDescription = null,
@@ -139,7 +132,7 @@ private fun SearchProviderProtectionStatus(
                 )
             }
 
-            CloudflareProtectionStatus.Unlocked -> {
+            SearchProviderLockStatus.Unlocked -> {
                 Icon(
                     painter = painterResource(R.drawable.ic_shield_checked),
                     contentDescription = null,
@@ -153,14 +146,14 @@ private fun SearchProviderProtectionStatus(
 }
 
 @Composable
-private fun SearchProviderUrl(url: String, modifier: Modifier = Modifier) {
+private fun HomepageUrl(url: String, modifier: Modifier = Modifier) {
     val uriHandler = LocalUriHandler.current
-    val isHttps = url.startsWith("https://")
+    val isHttps = remember(url) { url.startsWith("https://") }
 
     if (isHttps) {
         TextUrl(
             modifier = modifier,
-            text = url.removePrefix("https://"),
+            text = remember(url) { url.removePrefix("https://") },
             onClick = { uriHandler.openUri(url) },
         )
     } else {
@@ -249,12 +242,11 @@ private fun SearchProviderListItemPreview() {
         name = "ThePirateBay",
         url = "https://thepiratebay.org",
         supportedCategories = Category.entries.toSet(),
-        origin = SearchProviderOrigin.Builtin,
         safety = SearchProviderSafety.Unsafe(R.string.tpb_unsafe_reason),
-        protectionStatus = CloudflareProtectionStatus.UnProtected,
+        lockStatus = SearchProviderLockStatus.Open,
         enabled = true,
         onEnable = {},
-        onUnlockProtection = {},
+        onUnlock = {},
         onShowUnsafeReason = {},
     )
 }
