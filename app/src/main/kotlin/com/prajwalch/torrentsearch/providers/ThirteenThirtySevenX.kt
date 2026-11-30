@@ -212,7 +212,7 @@ private object ThirteenThirtySevenXDetailsPageParser {
                 ?.ownText()
                 ?.let(TorrentDateParser::tryParseRelative)
             val fileDownloadLink = html.selectFirst(FILE_DOWNLOAD_LINK)?.attr("abs:href")
-            val description = html.selectFirst(DESCRIPTION)?.html()
+            val description = html.selectFirst(DESCRIPTION)?.let(::fixImageLinks)?.html()
             val posterUrl = html.selectFirst(POSTER_URL)?.attr("abs:src")
 
             TorrentDetails(
@@ -231,6 +231,17 @@ private object ThirteenThirtySevenXDetailsPageParser {
                 posterUrl = posterUrl,
             )
         }
+
+    private fun fixImageLinks(description: Element): Element {
+        return description.apply {
+            select("img[data-original]").forEach { img ->
+                val originalImageSource = img.attr("data-original").takeIf { it.isNotBlank() }
+                if (originalImageSource != null) {
+                    img.attr("src", originalImageSource)
+                }
+            }
+        }
+    }
 
     suspend fun extractMagnetUri(detailsPageHtml: String): String? =
         withContext(Dispatchers.Default) {
