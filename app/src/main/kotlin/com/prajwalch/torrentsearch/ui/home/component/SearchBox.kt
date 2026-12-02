@@ -25,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 
 import com.prajwalch.torrentsearch.domain.model.Category
-import com.prajwalch.torrentsearch.ui.component.CategoryChipsRow
 import com.prajwalch.torrentsearch.ui.search.component.ExpandableSearchBar
 import com.prajwalch.torrentsearch.ui.theme.TorrentSearchTheme
 import com.prajwalch.torrentsearch.ui.theme.spaces
@@ -50,13 +49,11 @@ fun SearchBox(
     val searchBarState = rememberSearchBarState()
     val textFieldState = rememberTextFieldState()
     val enableSearchButton by remember {
-        derivedStateOf {
-            textFieldState.text.isNotBlank()
-        }
+        derivedStateOf { textFieldState.text.isNotBlank() }
     }
 
     val categoryChipsRow: @Composable () -> Unit = @Composable {
-        CategoryChipsRow(
+        CategoryChipRow(
             categories = categories,
             selectedCategory = selectedCategory,
             onCategoryClick = onCategorySelect,

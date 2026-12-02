@@ -1,4 +1,4 @@
-package com.prajwalch.torrentsearch.ui.component
+package com.prajwalch.torrentsearch.ui.home.component
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -22,7 +22,7 @@ import com.prajwalch.torrentsearch.ui.iconResId
 import com.prajwalch.torrentsearch.ui.theme.spaces
 
 @Composable
-fun CategoryChipsRow(
+fun CategoryChipRow(
     categories: List<Category>,
     selectedCategory: Category?,
     onCategoryClick: (Category) -> Unit,

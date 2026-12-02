@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.Badge
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -34,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -43,10 +45,8 @@ import com.prajwalch.torrentsearch.domain.model.Category
 import com.prajwalch.torrentsearch.domain.model.SearchProviderLockStatus
 import com.prajwalch.torrentsearch.domain.model.SearchProviderSafety
 import com.prajwalch.torrentsearch.domain.model.isUnsafe
-import com.prajwalch.torrentsearch.ui.component.BadgeRow
-import com.prajwalch.torrentsearch.ui.component.CategoryBadge
+import com.prajwalch.torrentsearch.ui.categoryStringResource
 import com.prajwalch.torrentsearch.ui.component.TextUrl
-import com.prajwalch.torrentsearch.ui.component.UnsafeBadge
 import com.prajwalch.torrentsearch.ui.theme.spaces
 
 @Composable
@@ -80,6 +80,21 @@ fun SearchProviderListItem(
                 LockStatusIcon(lockStatus)
             }
         },
+        supportingContent = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(
+                    space = MaterialTheme.spaces.extraSmall,
+                    alignment = Alignment.CenterVertically,
+                ),
+            ) {
+                HomepageUrl(url)
+                SupportedCategories(
+                    categories = supportedCategories,
+                    containerColor = colors.containerColor,
+                )
+                if (safety.isUnsafe()) UnsafeBadge()
+            }
+        },
         trailingContent = {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.extraSmall),
@@ -96,21 +111,6 @@ fun SearchProviderListItem(
                         Switch(checked = enabled, onCheckedChange = onEnable)
                     }
                 }
-            }
-        },
-        supportingContent = {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(
-                    space = MaterialTheme.spaces.extraSmall,
-                    alignment = Alignment.CenterVertically,
-                ),
-            ) {
-                HomepageUrl(url)
-                SupportedCategories(
-                    categories = supportedCategories,
-                    containerColor = colors.containerColor,
-                )
-                if (safety.isUnsafe()) UnsafeBadge()
             }
         },
         colors = colors,
@@ -184,7 +184,11 @@ private fun SupportedCategories(
     val showFadeOut = isPortraitMode && hasOverflowed
 
     Box(modifier = modifier.height(IntrinsicSize.Max)) {
-        BadgeRow(Modifier.horizontalScroll(rememberScrollState())) {
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.extraSmall),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             categories.forEach { CategoryBadge(it) }
 
             if (showFadeOut) {
@@ -201,6 +205,28 @@ private fun SupportedCategories(
                     .background(fadeOutGradient),
             )
         }
+    }
+}
+
+@Composable
+private fun CategoryBadge(category: Category, modifier: Modifier = Modifier) {
+    Badge(
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    ) {
+        Text(text = categoryStringResource(category))
+    }
+}
+
+@Composable
+private fun UnsafeBadge(modifier: Modifier = Modifier) {
+    Badge(
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+    ) {
+        Text(text = stringResource(R.string.safety_status_unsafe))
     }
 }
 
