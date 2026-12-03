@@ -1,7 +1,5 @@
 package com.prajwalch.torrentsearch.ui.torrentdetails.component
 
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -22,8 +20,7 @@ fun DetailsUnavailableState(
     ContentState(
         modifier = modifier,
         icon = {
-            Icon(
-                modifier = Modifier.size(ContentStateDefaults.IconSize),
+            ContentStateDefaults.LeadingIcon(
                 painter = painterResource(R.drawable.ic_search_off),
                 contentDescription = null,
             )
@@ -35,6 +32,6 @@ fun DetailsUnavailableState(
                 textAlign = TextAlign.Center,
             )
         },
-        primaryAction = { TryAgainButton(onClick = onTryAgain) },
+        primaryButton = { TryAgainButton(onClick = onTryAgain) },
     )
 }

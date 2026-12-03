@@ -27,14 +27,12 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-
 import com.prajwalch.torrentsearch.R
-import com.prajwalch.torrentsearch.ui.component.ContentState
 import com.prajwalch.torrentsearch.ui.extension.copyText
 import com.prajwalch.torrentsearch.ui.searchhistory.component.DeleteAllConfirmationDialog
+import com.prajwalch.torrentsearch.ui.searchhistory.component.EmptySearchHistoryState
 import com.prajwalch.torrentsearch.ui.searchhistory.component.SearchHistoryList
 import com.prajwalch.torrentsearch.ui.theme.spaces
-
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
@@ -81,11 +79,10 @@ fun SearchHistoryScreen(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { innerPadding ->
         if (searchHistoriesByDate.isEmpty()) {
-            ContentState(
+            EmptySearchHistoryState(
                 modifier = Modifier
                     .padding(innerPadding)
                     .fillMaxSize(),
-                title = { Text(stringResource(R.string.search_history_empty_message)) },
             )
         } else {
             SearchHistoryList(

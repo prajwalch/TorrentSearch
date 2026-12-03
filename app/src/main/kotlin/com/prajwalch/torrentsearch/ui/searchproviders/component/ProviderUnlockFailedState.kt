@@ -1,9 +1,12 @@
 package com.prajwalch.torrentsearch.ui.searchproviders.component
 
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -23,8 +26,7 @@ fun ProviderUnlockFailedState(
     ContentState(
         modifier = modifier,
         icon = {
-            Icon(
-                modifier = Modifier.size(ContentStateDefaults.IconSize),
+            ContentStateDefaults.LeadingIcon(
                 painter = painterResource(R.drawable.ic_gpp_bad),
                 contentDescription = null,
             )
@@ -40,8 +42,17 @@ fun ProviderUnlockFailedState(
             }
             Text(text = description, textAlign = TextAlign.Center)
         },
-        primaryAction = {
-            TextButton(onClick = onTryAgain) {
+        primaryButton = {
+            FilledTonalButton(
+                onClick = onTryAgain,
+                contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
+            ) {
+                Icon(
+                    modifier = Modifier.size(ButtonDefaults.IconSize),
+                    painter = painterResource(R.drawable.ic_refresh),
+                    contentDescription = null,
+                )
+                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                 Text(stringResource(R.string.search_providers_button_try_again))
             }
         },

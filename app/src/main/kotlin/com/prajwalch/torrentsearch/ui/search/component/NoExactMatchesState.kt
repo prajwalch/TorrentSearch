@@ -3,8 +3,8 @@ package com.prajwalch.torrentsearch.ui.search.component
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,15 +26,14 @@ fun NoExactMatchesState(
     ContentState(
         modifier = modifier,
         icon = {
-            Icon(
-                modifier = Modifier.size(ContentStateDefaults.IconSize),
+            ContentStateDefaults.LeadingIcon(
                 painter = painterResource(R.drawable.ic_search_off),
                 contentDescription = null,
             )
         },
         title = { Text(stringResource(R.string.search_state_no_exact_matches_title)) },
-        primaryAction = {
-            Button(
+        primaryButton = {
+            FilledTonalButton(
                 onClick = onShowAllResults,
                 contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
             ) {

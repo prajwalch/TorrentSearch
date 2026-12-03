@@ -1,7 +1,5 @@
 package com.prajwalch.torrentsearch.ui.torrentdetails.component
 
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,11 +24,11 @@ fun SomethingWentWrongState(
     ContentState(
         modifier = modifier,
         icon = {
-            Icon(
-                modifier = Modifier.size(ContentStateDefaults.IconSize),
+            ContentStateDefaults.LeadingIcon(
                 painter = painterResource(R.drawable.ic_error),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.error,
+                containerColor = MaterialTheme.colorScheme.errorContainer,
+                tint = MaterialTheme.colorScheme.onErrorContainer,
             )
         },
         title = { Text(stringResource(R.string.torrent_details_state_something_wrong_title)) },
@@ -43,7 +41,7 @@ fun SomethingWentWrongState(
                 )
             }
         },
-        primaryAction = { TryAgainButton(onClick = onTryAgain) },
+        primaryButton = { TryAgainButton(onClick = onTryAgain) },
     )
 }
 

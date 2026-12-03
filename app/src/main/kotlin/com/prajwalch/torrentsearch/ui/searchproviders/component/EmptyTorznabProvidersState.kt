@@ -24,14 +24,13 @@ fun EmptyTorznabProvidersState(
     ContentState(
         modifier = modifier,
         icon = {
-            Icon(
-                modifier = Modifier.size(ContentStateDefaults.IconSize),
+            ContentStateDefaults.LeadingIcon(
                 painter = painterResource(R.drawable.ic_hub),
                 contentDescription = null,
             )
         },
         title = { Text(stringResource(R.string.search_providers_no_torznab_providers)) },
-        primaryAction = {
+        primaryButton = {
             FilledTonalButton(
                 onClick = onAdd,
                 contentPadding = ButtonDefaults.ButtonWithIconContentPadding,

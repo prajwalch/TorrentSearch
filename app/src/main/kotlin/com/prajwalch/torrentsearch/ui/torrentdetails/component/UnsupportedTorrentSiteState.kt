@@ -3,8 +3,8 @@ package com.prajwalch.torrentsearch.ui.torrentdetails.component
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,8 +26,7 @@ fun UnsupportedTorrentSiteState(
     ContentState(
         modifier = modifier,
         icon = {
-            Icon(
-                modifier = Modifier.size(ContentStateDefaults.IconSize),
+            ContentStateDefaults.LeadingIcon(
                 painter = painterResource(R.drawable.ic_link_off),
                 contentDescription = null,
             )
@@ -42,8 +41,8 @@ fun UnsupportedTorrentSiteState(
                 textAlign = TextAlign.Center,
             )
         },
-        primaryAction = {
-            Button(
+        primaryButton = {
+            FilledTonalButton(
                 onClick = onOpenInBrowser,
                 contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
             ) {
@@ -55,6 +54,6 @@ fun UnsupportedTorrentSiteState(
                 Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                 Text(stringResource(R.string.torrent_details_button_open_in_browser))
             }
-        }
+        },
     )
 }

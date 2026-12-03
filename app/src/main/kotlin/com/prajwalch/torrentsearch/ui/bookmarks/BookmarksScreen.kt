@@ -57,6 +57,7 @@ import com.prajwalch.torrentsearch.ui.bookmarks.component.BookmarksScreenTopBar
 import com.prajwalch.torrentsearch.ui.bookmarks.component.DeleteAllConfirmationDialog
 import com.prajwalch.torrentsearch.ui.component.AnimatedScrollToTopFAB
 import com.prajwalch.torrentsearch.ui.component.ContentState
+import com.prajwalch.torrentsearch.ui.component.ContentStateDefaults
 import com.prajwalch.torrentsearch.ui.component.FilterSearchBar
 import com.prajwalch.torrentsearch.ui.component.TorrentClientNotFoundDialog
 import com.prajwalch.torrentsearch.ui.rememberTorrentListState
@@ -263,6 +264,12 @@ private fun BookmarksScreenContent(
                 BookmarksState.Empty -> {
                     ContentState(
                         modifier = Modifier.fillMaxSize(),
+                        icon = {
+                            ContentStateDefaults.LeadingIcon(
+                                painter = painterResource(R.drawable.ic_bookmarks),
+                                contentDescription = null,
+                            )
+                        },
                         title = { Text(stringResource(R.string.bookmarks_empty_message)) },
                     )
                 }
@@ -270,6 +277,12 @@ private fun BookmarksScreenContent(
                 BookmarksState.EmptyNoMatches -> {
                     ContentState(
                         modifier = Modifier.fillMaxSize(),
+                        icon = {
+                            ContentStateDefaults.LeadingIcon(
+                                painter = painterResource(R.drawable.ic_search_off),
+                                contentDescription = null,
+                            )
+                        },
                         title = { Text(stringResource(R.string.bookmarks_no_bookmarks_matched)) },
                     )
                 }

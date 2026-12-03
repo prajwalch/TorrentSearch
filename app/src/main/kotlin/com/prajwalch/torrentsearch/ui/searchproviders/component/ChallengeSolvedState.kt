@@ -1,7 +1,5 @@
 package com.prajwalch.torrentsearch.ui.searchproviders.component
 
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -17,8 +15,7 @@ fun ChallengeSolvedState(modifier: Modifier = Modifier) {
     ContentState(
         modifier = modifier,
         icon = {
-            Icon(
-                modifier = Modifier.size(ContentStateDefaults.IconSize),
+            ContentStateDefaults.LeadingIcon(
                 painter = painterResource(R.drawable.ic_shield_checked),
                 contentDescription = null,
             )
