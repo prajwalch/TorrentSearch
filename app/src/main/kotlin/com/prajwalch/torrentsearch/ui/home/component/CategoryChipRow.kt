@@ -50,6 +50,7 @@ fun CategoryChipRow(
                     )
                 },
                 label = { Text(text = categoryStringResource(it)) },
+                shapes = FilterChipDefaults.shapes(),
             )
         }
     }

@@ -90,6 +90,7 @@ fun TorrentFilter(
                     )
                 },
                 label = { Text(text = stringResource(R.string.search_filter_chip_exact_match)) },
+                shapes = FilterChipDefaults.shapes(),
             )
         }
 
@@ -106,6 +107,7 @@ fun TorrentFilter(
                 },
                 label = { Text(text = stringResource(R.string.search_filter_chip_dead_torrents)) },
                 enabled = enableDeadTorrentsFilter,
+                shapes = FilterChipDefaults.shapes(),
             )
         }
 
@@ -121,6 +123,7 @@ fun TorrentFilter(
                     )
                 },
                 label = { Text(text = stringResource(R.string.search_filter_chip_hide_viewed)) },
+                shapes = FilterChipDefaults.shapes(),
             )
         }
 
@@ -144,6 +147,7 @@ fun TorrentFilter(
                 label = { Text(text = label) },
                 trailingIcon = arrowDownIcon,
                 enabled = enableSearchProvidersFilter,
+                shapes = FilterChipDefaults.shapes(),
             )
         }
 
@@ -167,6 +171,7 @@ fun TorrentFilter(
                     label = { Text(text = categoryStringResource(filter.category)) },
                     trailingIcon = arrowDownIcon,
                     enabled = enableCategoryFilter,
+                    shapes = FilterChipDefaults.shapes(),
                 )
                 CategoryOptionsDropdownMenu(
                     expanded = showCategoryOptions,

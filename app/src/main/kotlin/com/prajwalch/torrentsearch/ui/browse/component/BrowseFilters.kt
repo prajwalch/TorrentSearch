@@ -108,6 +108,7 @@ fun BrowseFilters(
                     label = { Text(sort.displayName()) },
                     trailingIcon = arrowDownIcon,
                     enabled = enableSort,
+                    shapes = FilterChipDefaults.shapes(),
                 )
                 BrowseSortDropdownMenu(
                     expanded = showBrowseSortMenu,
@@ -136,6 +137,7 @@ fun BrowseFilters(
                     label = { Text(text = categoryStringResource(category)) },
                     trailingIcon = arrowDownIcon,
                     enabled = enableCategory,
+                    shapes = FilterChipDefaults.shapes(),
                 )
                 CategoryDropdownMenu(
                     expanded = showCategoryMenu,
@@ -163,6 +165,7 @@ fun BrowseFilters(
                 },
                 label = { Text(text = stringResource(R.string.search_filter_chip_dead_torrents)) },
                 enabled = enableDeadTorrents,
+                shapes = FilterChipDefaults.shapes(),
             )
         }
 
@@ -179,6 +182,7 @@ fun BrowseFilters(
                 },
                 label = { Text(text = stringResource(R.string.search_filter_chip_hide_viewed)) },
                 enabled = enableHideViewed,
+                shapes = FilterChipDefaults.shapes(),
             )
         }
 
@@ -202,6 +206,7 @@ fun BrowseFilters(
                 label = { Text(text = label) },
                 trailingIcon = arrowDownIcon,
                 enabled = enableSearchProvidersFilter,
+                shapes = FilterChipDefaults.shapes(),
             )
         }
     }

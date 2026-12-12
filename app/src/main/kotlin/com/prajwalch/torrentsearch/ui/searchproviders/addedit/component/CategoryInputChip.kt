@@ -34,5 +34,6 @@ fun CategoryInputChip(
                 contentDescription = null,
             )
         },
+        shapes = InputChipDefaults.shapes(),
     )
 }

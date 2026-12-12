@@ -103,6 +103,7 @@ private fun CategoryFilterChip(
                 contentDescription = null,
             )
         },
+        shapes = FilterChipDefaults.shapes(),
     )
 }
 
@@ -139,6 +140,7 @@ private fun LockFilterChip(
                 contentDescription = null,
             )
         },
+        shapes = FilterChipDefaults.shapes(),
     )
 }
 

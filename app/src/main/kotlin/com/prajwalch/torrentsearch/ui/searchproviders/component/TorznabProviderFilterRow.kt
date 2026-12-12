@@ -74,5 +74,6 @@ private fun CategoryFilterChip(
                 contentDescription = null,
             )
         },
+        shapes = FilterChipDefaults.shapes(),
     )
 }
