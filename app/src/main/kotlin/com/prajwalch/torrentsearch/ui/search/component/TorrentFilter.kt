@@ -12,12 +12,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 
@@ -39,6 +41,7 @@ fun TorrentFilter(
     onSelectAllSearchProviders: () -> Unit,
     onDeselectAllSearchProviders: () -> Unit,
     onInvertSearchProvidersSelection: () -> Unit,
+    onUpdateUploadDate: (TorrentFilter.UploadDate) -> Unit,
     onUpdateCategory: (Category) -> Unit,
     modifier: Modifier = Modifier,
     enableDeadTorrentsFilter: Boolean = true,
@@ -47,6 +50,13 @@ fun TorrentFilter(
 ) {
     val numSelectedSearchProviders = rememberSaveable(filter.providers) {
         filter.providers.count { it.selected }
+    }
+    val arrowDownIcon: @Composable () -> Unit = @Composable {
+        Icon(
+            modifier = Modifier.size(FilterChipDefaults.IconSize),
+            painter = painterResource(R.drawable.ic_keyboard_arrow_down),
+            contentDescription = null,
+        )
     }
 
     var showSearchProviderFilter by rememberSaveable { mutableStateOf(false) }
@@ -61,11 +71,24 @@ fun TorrentFilter(
         )
     }
 
-    val arrowDownIcon: @Composable () -> Unit = @Composable {
-        Icon(
-            modifier = Modifier.size(FilterChipDefaults.IconSize),
-            painter = painterResource(R.drawable.ic_keyboard_arrow_down),
-            contentDescription = null,
+    var showUploadDateRangePicker by rememberSaveable(filter.uploadDate) { mutableStateOf(false) }
+    if (showUploadDateRangePicker) {
+        UploadDateRangePickerDialog(
+            onDismiss = { showUploadDateRangePicker = false },
+            onConfirm = onUpdateUploadDate,
+        )
+    }
+
+    var showUploadDateFilter by rememberSaveable { mutableStateOf(false) }
+    if (showUploadDateFilter) {
+        UploadDateFilterBottomSheet(
+            onDismiss = { showUploadDateFilter = false },
+            selectedDate = filter.uploadDate,
+            onDateSelected = onUpdateUploadDate,
+            onCustomRangeClick = {
+                showUploadDateRangePicker = true
+                showUploadDateFilter = false
+            },
         )
     }
 
@@ -134,7 +157,6 @@ fun TorrentFilter(
             }
 
             FilterChip(
-                modifier = Modifier.animateItem(),
                 selected = selected,
                 onClick = { showSearchProviderFilter = true },
                 leadingIcon = {
@@ -147,6 +169,23 @@ fun TorrentFilter(
                 label = { Text(text = label) },
                 trailingIcon = arrowDownIcon,
                 enabled = enableSearchProvidersFilter,
+                shapes = FilterChipDefaults.shapes(),
+            )
+        }
+
+        item(key = "upload_date") {
+            FilterChip(
+                selected = filter.uploadDate != TorrentFilter.UploadDate.Predefined.AnyTime,
+                onClick = { showUploadDateFilter = true },
+                leadingIcon = {
+                    Icon(
+                        modifier = Modifier.size(FilterChipDefaults.IconSize),
+                        painter = filter.uploadDate.chipLeadingIcon(),
+                        contentDescription = null,
+                    )
+                },
+                label = { Text(filter.uploadDate.chipLabel()) },
+                trailingIcon = arrowDownIcon,
                 shapes = FilterChipDefaults.shapes(),
             )
         }
@@ -182,6 +221,32 @@ fun TorrentFilter(
             }
         }
     }
+}
+
+@Composable
+@ReadOnlyComposable
+private fun TorrentFilter.UploadDate.chipLabel(): String {
+    val stringResId = when (this) {
+        TorrentFilter.UploadDate.Predefined.AnyTime -> R.string.search_filter_chip_upload_date
+        TorrentFilter.UploadDate.Predefined.Today -> R.string.search_filter_upload_date_today
+        TorrentFilter.UploadDate.Predefined.Yesterday -> R.string.search_filter_upload_date_yesterday
+        TorrentFilter.UploadDate.Predefined.LastWeek -> R.string.search_filter_upload_date_last_week
+        TorrentFilter.UploadDate.Predefined.LastMonth -> R.string.search_filter_upload_date_last_month
+        TorrentFilter.UploadDate.Predefined.LastYear -> R.string.search_filter_upload_date_last_year
+        is TorrentFilter.UploadDate.CustomRange -> return toFormattedString()
+    }
+
+    return stringResource(stringResId)
+}
+
+@Composable
+private fun TorrentFilter.UploadDate.chipLeadingIcon(): Painter {
+    val iconResId = when (this) {
+        TorrentFilter.UploadDate.Predefined.Today -> R.drawable.ic_today
+        is TorrentFilter.UploadDate.CustomRange -> R.drawable.ic_date_range
+        else -> R.drawable.ic_calendar_month
+    }
+    return painterResource(iconResId)
 }
 
 @Composable

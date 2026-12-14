@@ -105,6 +105,16 @@
     <string name="search_filter_providers_action_select_all">Select all</string>
     <string name="search_filter_providers_action_deselect_all">Deselect all</string>
     <string name="search_filter_providers_action_invert_selection">Invert selection</string>
+    <string name="search_filter_chip_upload_date">Upload date</string>
+    <string name="search_filter_upload_date_title">Filter by upload date</string>
+    <string name="search_filter_upload_date_any_time">Any time</string>
+    <string name="search_filter_upload_date_today">Today</string>
+    <string name="search_filter_upload_date_yesterday">Yesterday</string>
+    <string name="search_filter_upload_date_last_week">Last week</string>
+    <string name="search_filter_upload_date_last_month">Last month</string>
+    <string name="search_filter_upload_date_last_year">Last year</string>
+    <string name="search_filter_upload_date_range_title">Select upload date range</string>
+    <string name="search_button_custom_range">Custom range</string>
     <string name="search_state_results_not_found_title">No results found</string>
     <string name="search_state_results_not_found_description">No torrents matched \'%1$s\' in %2$s. Try a different query or check that search providers are enabled.</string>
     <string name="search_button_go_to_providers">Go to providers</string>

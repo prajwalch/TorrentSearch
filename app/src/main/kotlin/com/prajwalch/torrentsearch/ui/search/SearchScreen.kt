@@ -81,9 +81,9 @@ fun SearchScreen(
 
     val coroutineScope = rememberCoroutineScope()
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
-    val torrentListState = rememberTorrentListState(
-        itemsCount = { uiState.torrents.size },
-    )
+    val snackbarHostState = remember { SnackbarHostState() }
+    val textFieldState = rememberTextFieldState()
+    val torrentListState = rememberTorrentListState(itemsCount = { uiState.torrents.size })
 
     var showTorrentClientNotFoundDialog by rememberSaveable { mutableStateOf(false) }
     if (showTorrentClientNotFoundDialog) {
@@ -93,7 +93,6 @@ fun SearchScreen(
     }
 
     var selectedResult by retain { mutableStateOf<Torrent?>(null) }
-    val snackbarHostState = remember { SnackbarHostState() }
     selectedResult?.let { torrent ->
         TorrentActionsBottomSheet(
             onDismiss = { selectedResult = null },
@@ -118,8 +117,6 @@ fun SearchScreen(
     }
 
     var showSearchBar by rememberSaveable { mutableStateOf(false) }
-    val textFieldState = rememberTextFieldState()
-
     if (showSearchBar) {
         LaunchedEffect(Unit) {
             snapshotFlow { textFieldState.text }
@@ -224,6 +221,7 @@ fun SearchScreen(
                                 onSelectAllSearchProviders = viewModel::selectAllSearchProviders,
                                 onDeselectAllSearchProviders = viewModel::deselectAllSearchProviders,
                                 onInvertSearchProvidersSelection = viewModel::invertSearchProvidersSelection,
+                                onUpdateUploadDate = viewModel::updateUploadDateFilter,
                                 onUpdateCategory = viewModel::updateCategoryFilter,
                                 enableSearchProvidersFilter =
                                     searchState is SearchState.ResultsAvailable.Complete &&

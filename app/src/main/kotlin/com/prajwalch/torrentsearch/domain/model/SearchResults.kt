@@ -1,25 +1,19 @@
 package com.prajwalch.torrentsearch.domain.model
 
-import com.prajwalch.torrentsearch.filter.TorrentFilter
+import com.prajwalch.torrentsearch.filter.TorrentFilterPredicate
 
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.mutate
 import kotlinx.collections.immutable.persistentListOf
 
-typealias FiltersBuilder = MutableList<TorrentFilter>.() -> Unit
+typealias FiltersBuilder = MutableList<TorrentFilterPredicate>.() -> Unit
 
 data class SearchResults(
     val torrents: PersistentList<Torrent> = persistentListOf(),
     val errors: PersistentList<SearchProviderError> = persistentListOf(),
 ) {
-    fun filterTorrents(filtersBuilder: FiltersBuilder): SearchResults =
-        copy(torrents = torrents.filterIfAll(filtersBuilder))
-
     fun takeNTorrents(count: Int): SearchResults =
         copy(torrents = torrents.takeN(count))
-
-    fun sortTorrentsWith(comparator: Comparator<Torrent>): SearchResults =
-        copy(torrents = torrents.sortedWithComparator(comparator))
 
     fun addResult(result: SearchProviderResult<List<Torrent>>): SearchResults =
         result.fold(onSuccess = { addTorrents(it) }, onError = { addError(it) })

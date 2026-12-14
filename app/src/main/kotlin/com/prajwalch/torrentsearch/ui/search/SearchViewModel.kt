@@ -49,6 +49,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 import org.koin.core.annotation.KoinViewModel
+
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+
 import kotlin.time.Duration.Companion.seconds
 
 data class SearchUiState(
@@ -93,15 +100,43 @@ data class ErrorItem(
 
 data class TorrentFilter(
     val exactMatch: Boolean = true,
-    val providers: ImmutableList<SearchProviderOption> = persistentListOf(),
     val showDeadTorrents: Boolean = true,
-    val category: Category = Category.All,
     val hideViewed: Boolean = false,
+    val providers: ImmutableList<SearchProviderOption> = persistentListOf(),
+    val uploadDate: UploadDate = UploadDate.Predefined.AnyTime,
+    val category: Category = Category.All,
 ) {
     data class SearchProviderOption(
         val provider: String,
         val selected: Boolean = false,
     )
+
+    sealed interface UploadDate {
+        enum class Predefined : UploadDate {
+            AnyTime,
+            Today,
+            Yesterday,
+            LastWeek,
+            LastMonth,
+            LastYear,
+        }
+
+        data class CustomRange(val startMilli: Long, val endMilli: Long) : UploadDate {
+            fun toFormattedString(): String {
+                val dateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT)
+                val startDate = LocalDate.ofInstant(
+                    Instant.ofEpochMilli(startMilli),
+                    ZoneId.systemDefault(),
+                ).format(dateTimeFormatter)
+                val endDate = LocalDate.ofInstant(
+                    Instant.ofEpochMilli(endMilli),
+                    ZoneId.systemDefault(),
+                ).format(dateTimeFormatter)
+
+                return "$startDate - $endDate"
+            }
+        }
+    }
 }
 
 /**
@@ -289,6 +324,10 @@ class SearchViewModel(
 
     fun toggleHideViewedTorrents() {
         torrentsProcessor.toggleHideViewed()
+    }
+
+    fun updateUploadDateFilter(uploadDate: TorrentFilter.UploadDate) {
+        torrentsProcessor.updateUploadDate(uploadDate)
     }
 
     fun markAsViewed(infoHash: String) {
@@ -486,8 +525,9 @@ private class TorrentsProcessor(
         val query: String = "",
         val excludedProviders: Set<String> = emptySet(),
         val showDeadTorrents: Boolean = true,
-        val category: Category = Category.All,
         val hideViewed: Boolean = false,
+        val uploadDate: TorrentFilter.UploadDate = TorrentFilter.UploadDate.Predefined.AnyTime,
+        val category: Category = Category.All,
     )
 
     /**
@@ -547,10 +587,26 @@ private class TorrentsProcessor(
             if (!nsfwModeEnabled) add(TorrentFilters.isSfw())
             if (!filterConfig.showDeadTorrents) add(TorrentFilters.isAlive())
             if (filterConfig.hideViewed) add(TorrentFilters.notViewed(viewedTorrentIds))
-            if (filterConfig.query.isNotBlank())
-                add(TorrentFilters.matchesQuery(filterConfig.query))
+
+            when (filterConfig.uploadDate) {
+                TorrentFilter.UploadDate.Predefined.AnyTime -> {}
+                TorrentFilter.UploadDate.Predefined.Today -> add(TorrentFilters.uploadedToday())
+                TorrentFilter.UploadDate.Predefined.Yesterday -> add(TorrentFilters.uploadedYesterday())
+                TorrentFilter.UploadDate.Predefined.LastWeek -> add(TorrentFilters.uploadedLastWeek())
+                TorrentFilter.UploadDate.Predefined.LastMonth -> add(TorrentFilters.uploadedLastMonth())
+                TorrentFilter.UploadDate.Predefined.LastYear -> add(TorrentFilters.uploadedLastYear())
+                is TorrentFilter.UploadDate.CustomRange -> add(
+                    TorrentFilters.uploadedBetween(
+                        filterConfig.uploadDate.startMilli,
+                        filterConfig.uploadDate.endMilli,
+                    )
+                )
+            }
+
             if (filterConfig.category != Category.All)
                 add(TorrentFilters.matchesCategory(filterConfig.category))
+            if (filterConfig.query.isNotBlank())
+                add(TorrentFilters.matchesQuery(filterConfig.query))
         }
 
         // Kept separate from the filters above, so that the torrents hidden
@@ -593,10 +649,11 @@ private class TorrentsProcessor(
 
         return TorrentFilter(
             exactMatch = exactMatchEnabled,
-            providers = providerFilters.toImmutableList(),
             showDeadTorrents = filterConfig.showDeadTorrents,
-            category = filterConfig.category,
             hideViewed = filterConfig.hideViewed,
+            providers = providerFilters.toImmutableList(),
+            uploadDate = filterConfig.uploadDate,
+            category = filterConfig.category,
         )
     }
 
@@ -649,6 +706,10 @@ private class TorrentsProcessor(
      */
     fun toggleHideViewed() {
         filterConfig.update { it.copy(hideViewed = !it.hideViewed) }
+    }
+
+    fun updateUploadDate(uploadDate: TorrentFilter.UploadDate) {
+        filterConfig.update { it.copy(uploadDate = uploadDate) }
     }
 
     /**

@@ -1,8 +1,15 @@
 package com.prajwalch.torrentsearch.filter
 
 import com.prajwalch.torrentsearch.domain.model.Category
+import com.prajwalch.torrentsearch.filter.TorrentFilters.episodeNotationRegex
+import com.prajwalch.torrentsearch.filter.TorrentFilters.normalizeForMatching
 
 import java.text.Normalizer
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.temporal.WeekFields
+import java.util.Locale
 
 object TorrentFilters {
     private val WHITESPACE = Regex("\\s+")
@@ -12,20 +19,94 @@ object TorrentFilters {
     private val SEASON_EPISODE_WORD = Regex("s([0-9]+)e([0-9]+)")
     private val SEASON_X_EPISODE_WORD = Regex("([0-9]+)x([0-9]+)")
 
-    fun isSfw(): TorrentFilter = { torrent -> !torrent.isNSFW }
+    fun isSfw(): TorrentFilterPredicate = { torrent -> !torrent.isNSFW }
 
-    fun isAlive(): TorrentFilter = { torrent -> !torrent.isDead }
+    fun isAlive(): TorrentFilterPredicate = { torrent -> !torrent.isDead }
 
-    fun notExcludedProvider(excludedProviders: Set<String>): TorrentFilter =
+    fun notExcludedProvider(excludedProviders: Set<String>): TorrentFilterPredicate =
         { torrent -> torrent.providerName !in excludedProviders }
 
-    fun notViewed(viewedTorrentIds: Set<String>): TorrentFilter =
+    fun notViewed(viewedTorrentIds: Set<String>): TorrentFilterPredicate =
         { torrent -> torrent.id !in viewedTorrentIds }
 
-    fun matchesCategory(category: Category): TorrentFilter =
+    fun uploadedToday(): TorrentFilterPredicate {
+        val todayDate = LocalDate.now()
+
+        return { it.uploadDate?.toLocalDate() == todayDate }
+    }
+
+    fun uploadedYesterday(): TorrentFilterPredicate {
+        val todayDate = LocalDate.now()
+
+        return blk@{
+            if (it.uploadDate == null) return@blk false
+
+            val uploadDate = it.uploadDate.toLocalDate()
+            (uploadDate.year == todayDate.year) &&
+                    (uploadDate.month == todayDate.month) &&
+                    (uploadDate.dayOfMonth == (todayDate.dayOfMonth - 2))
+        }
+    }
+
+    fun uploadedLastWeek(): TorrentFilterPredicate {
+        val todayDate = LocalDate.now()
+        val weekField = WeekFields.of(Locale.getDefault()).dayOfWeek()
+        val lastWeekSaturday = todayDate.dayOfMonth - todayDate.get(weekField)
+        val lastWeekSunday = lastWeekSaturday - 6
+
+        return blk@{
+            if (it.uploadDate == null) return@blk true
+
+            val uploadDate = it.uploadDate.toLocalDate()
+            (uploadDate.year == todayDate.year) &&
+                    (uploadDate.month == todayDate.month) &&
+                    (uploadDate.dayOfMonth in lastWeekSunday..lastWeekSaturday)
+        }
+    }
+
+    fun uploadedLastMonth(): TorrentFilterPredicate {
+        val todayDate = LocalDate.now()
+
+        return blk@{
+            if (it.uploadDate == null) return@blk false
+
+            val uploadDate = it.uploadDate.toLocalDate()
+            (uploadDate.year == todayDate.year) && (uploadDate.month == (todayDate.month - 1))
+        }
+    }
+
+    fun uploadedLastYear(): TorrentFilterPredicate {
+        val todayDate = LocalDate.now()
+
+        return { it.uploadDate?.toLocalDate()?.year == (todayDate.year - 1) }
+    }
+
+    fun uploadedBetween(startDateMillis: Long, endDateMillis: Long): TorrentFilterPredicate {
+        val startDate = LocalDate.ofInstant(
+            Instant.ofEpochMilli(startDateMillis),
+            ZoneId.systemDefault()
+        )
+        val endDate = LocalDate.ofInstant(
+            Instant.ofEpochMilli(endDateMillis),
+            ZoneId.systemDefault()
+        )
+
+        return blk@{
+            if (it.uploadDate == null) return@blk false
+
+            val uploadDate = it.uploadDate.toLocalDate()
+            (uploadDate.year in startDate.year..endDate.year) &&
+                    (uploadDate.month in startDate.month..endDate.month) &&
+                    (uploadDate.dayOfMonth in startDate.dayOfMonth..endDate.dayOfMonth)
+        }
+    }
+
+    private fun Instant.toLocalDate(): LocalDate = atZone(ZoneId.systemDefault()).toLocalDate()
+
+    fun matchesCategory(category: Category): TorrentFilterPredicate =
         { torrent -> category == torrent.category }
 
-    fun matchesQuery(query: String): TorrentFilter {
+    fun matchesQuery(query: String): TorrentFilterPredicate {
         val words = query.split(' ', ignoreCase = true).filter { it.isNotBlank() }
 
         return { torrent ->
@@ -44,7 +125,7 @@ object TorrentFilters {
      * An episode word such as `S02E01` or `2x01` also matches other
      * notations of the same episode (see [episodeNotationRegex]).
      */
-    fun matchesAllWords(query: String): TorrentFilter {
+    fun matchesAllWords(query: String): TorrentFilterPredicate {
         val wordMatchers = query
             .split(WHITESPACE)
             .map(::normalizeForMatching)
@@ -72,7 +153,7 @@ object TorrentFilters {
      * If the given normalized word is an episode word (`s02e01`, `2x01`),
      * returns a regex that finds the same season and episode in a normalized
      * name written as `s2e1`, `s02 e01`, `2x01` or `s2 01`, with any zero
-     * padding. Otherwise returns `null`.
+     * padding. Otherwise, returns `null`.
      *
      * Numbers are compared as digit strings without leading zeros, so very
      * long numbers cannot overflow. The match must not start right after a
