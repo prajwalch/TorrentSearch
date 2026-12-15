@@ -263,4 +263,28 @@
     <string name="search_providers_state_protection_status_update_failed">Щось пішло не так</string>
     <string name="settings_check_providers">Перевіряти пошукові системи при запуску</string>
     <string name="settings_check_providers_summary">Перевіряє доступ до пошукових систем і сповіщає про потребу розблокувати</string>
+    <string name="search_filter_chip_exact_match">Точний збіг</string>
+    <string name="search_filter_chip_upload_date">Дата вивантаження</string>
+    <string name="search_filter_upload_date_title">Фільтр за датою вивантаження</string>
+    <string name="search_filter_upload_date_any_time">Будь-коли</string>
+    <string name="search_filter_upload_date_today">Сьогодні</string>
+    <string name="search_filter_upload_date_yesterday">Учора</string>
+    <string name="search_filter_upload_date_last_week">Тиждень тому</string>
+    <string name="search_filter_upload_date_last_month">Місяць тому</string>
+    <string name="search_filter_upload_date_last_year">Рік тому</string>
+    <string name="search_filter_upload_date_range_title">Проміжок дат вивантаження</string>
+    <string name="search_button_custom_range">Власний проміжок</string>
+    <string name="search_state_no_exact_matches_title">Точних збігів нема</string>
+    <plurals name="search_button_show_all_results">
+        <item quantity="one">Показати %1$d результат</item>
+        <item quantity="few">Показати %1$d результати</item>
+        <item quantity="many">Показати %1$d результатів</item>
+        <item quantity="other">Show all %1$d results</item>
+    </plurals>
+    <string name="search_results_count_with_hidden_format">%1$d рез. для «%2$s» (%3$s), %4$d сховано</string>
+    <string name="search_providers_no_torznab_providers">Пошукових систем Torznab не знайдено</string>
+    <string name="search_providers_button_add">Додати</string>
+    <string name="search_providers_tab_builtins">Вбудовані</string>
+    <string name="search_providers_group_locked">Замкнено</string>
+    <string name="search_providers_group_ready">Готово</string>
 </resources>
