@@ -7,13 +7,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-import com.prajwalch.torrentsearch.ui.theme.spaces
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 
 import my.nanihadesuka.compose.LazyColumnScrollbar
 import my.nanihadesuka.compose.ScrollbarSettings
@@ -29,7 +28,7 @@ fun LazyColumnWithScrollbar(
     LazyColumnScrollbar(
         state = state,
         settings = ScrollbarSettings.Default.copy(
-            scrollbarPadding = MaterialTheme.spaces.extraSmall,
+            scrollbarPadding = ExtendedTheme.spaces.extraSmall,
             thumbThickness = 4.dp,
             thumbMinLength = 0.07f,
             thumbUnselectedColor = Color.Gray,

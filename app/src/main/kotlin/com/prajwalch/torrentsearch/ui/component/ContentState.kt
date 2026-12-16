@@ -26,8 +26,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 
 import com.prajwalch.torrentsearch.R
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 import com.prajwalch.torrentsearch.ui.theme.TorrentSearchTheme
-import com.prajwalch.torrentsearch.ui.theme.spaces
 
 object ContentStateDefaults {
     val TitleTextStyle: TextStyle
@@ -51,7 +51,7 @@ object ContentStateDefaults {
             contentColor = tint,
         ) {
             Box(
-                modifier = Modifier.padding(MaterialTheme.spaces.extraLarge),
+                modifier = Modifier.padding(ExtendedTheme.spaces.extraLarge),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -62,7 +62,6 @@ object ContentStateDefaults {
             }
         }
     }
-
 }
 
 @Composable
@@ -77,7 +76,7 @@ fun ContentState(
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(
-            space = MaterialTheme.spaces.large,
+            space = ExtendedTheme.spaces.large,
             alignment = Alignment.CenterVertically,
         ),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -86,7 +85,7 @@ fun ContentState(
 
         Column(
             verticalArrangement = Arrangement.spacedBy(
-                space = MaterialTheme.spaces.extraSmall,
+                space = ExtendedTheme.spaces.extraSmall,
                 alignment = Alignment.CenterVertically,
             ),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -105,7 +104,7 @@ fun ContentState(
 
         Row(
             horizontalArrangement = Arrangement.spacedBy(
-                space = MaterialTheme.spaces.small,
+                space = ExtendedTheme.spaces.small,
                 alignment = Alignment.CenterHorizontally
             ),
             verticalAlignment = Alignment.CenterVertically,

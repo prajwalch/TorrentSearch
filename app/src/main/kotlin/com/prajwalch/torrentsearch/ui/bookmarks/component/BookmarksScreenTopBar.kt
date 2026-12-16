@@ -1,11 +1,7 @@
 package com.prajwalch.torrentsearch.ui.bookmarks.component
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -23,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 
 import com.prajwalch.torrentsearch.R
@@ -31,7 +28,7 @@ import com.prajwalch.torrentsearch.domain.model.SortOptions
 import com.prajwalch.torrentsearch.domain.model.SortOrder
 import com.prajwalch.torrentsearch.ui.component.RoundedDropdownMenu
 import com.prajwalch.torrentsearch.ui.component.SortDropdownMenu
-import com.prajwalch.torrentsearch.ui.theme.spaces
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 
 @Composable
 fun BookmarksScreenTopBar(
@@ -54,7 +51,18 @@ fun BookmarksScreenTopBar(
 
     TopAppBar(
         modifier = modifier,
-        title = { TopBarTitle(totalBookmarksCount) },
+        title = { Text(stringResource(R.string.bookmarks_screen_title)) },
+        subtitle = {
+            AnimatedVisibility(visible = totalBookmarksCount > 0) {
+                Text(
+                    pluralStringResource(
+                        R.plurals.bookmarks_count_format,
+                        totalBookmarksCount,
+                        totalBookmarksCount,
+                    ),
+                )
+            }
+        },
         navigationIcon = {
             IconButton(onClick = onNavigateBack) {
                 Icon(
@@ -125,22 +133,6 @@ fun BookmarksScreenTopBar(
 }
 
 @Composable
-private fun TopBarTitle(totalBookmarksCount: Int, modifier: Modifier = Modifier) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.Center) {
-        Text(stringResource(R.string.bookmarks_screen_title))
-
-        AnimatedVisibility(visible = totalBookmarksCount > 0) {
-            BookmarksCount(
-                totalBookmarksCount = totalBookmarksCount,
-                currentBookmarksCount = totalBookmarksCount,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.labelMedium,
-            )
-        }
-    }
-}
-
-@Composable
 private fun TopBarOverflowMenu(
     expanded: Boolean,
     onDismiss: () -> Unit,
@@ -197,9 +189,11 @@ private fun TopBarOverflowMenu(
             ),
         )
 
-        Spacer(Modifier.height(MaterialTheme.spaces.small))
-        HorizontalDivider(Modifier.padding(MenuDefaults.DropdownMenuItemContentPadding))
-        Spacer(Modifier.height(MaterialTheme.spaces.small))
+        HorizontalDivider(
+            Modifier
+                .padding(MenuDefaults.DropdownMenuItemContentPadding)
+                .padding(vertical = ExtendedTheme.spaces.small)
+        )
 
         DropdownMenuItem(
             text = { Text(stringResource(R.string.bookmarks_action_settings)) },

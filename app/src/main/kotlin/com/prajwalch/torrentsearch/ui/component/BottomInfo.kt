@@ -13,7 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 
 import com.prajwalch.torrentsearch.R
-import com.prajwalch.torrentsearch.ui.theme.spaces
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 
 @Composable
 fun BottomInfo(
@@ -22,7 +22,7 @@ fun BottomInfo(
 ) {
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.extraLarge)
+        verticalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.extraLarge)
     ) {
         CompositionLocalProvider(
             LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant,

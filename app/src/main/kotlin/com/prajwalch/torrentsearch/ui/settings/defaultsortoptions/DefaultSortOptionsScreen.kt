@@ -9,7 +9,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -31,7 +30,7 @@ import com.prajwalch.torrentsearch.domain.model.SortOrder
 import com.prajwalch.torrentsearch.ui.settings.component.SectionTitle
 import com.prajwalch.torrentsearch.ui.sortCriteriaStringResource
 import com.prajwalch.torrentsearch.ui.sortOrderStringResource
-import com.prajwalch.torrentsearch.ui.theme.spaces
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 
 import org.koin.androidx.compose.koinViewModel
 
@@ -103,7 +102,7 @@ private fun SortCriteriaSection(
 ) {
     Column(modifier = modifier) {
         SectionTitle(
-            modifier = Modifier.padding(MaterialTheme.spaces.large),
+            modifier = Modifier.padding(ExtendedTheme.spaces.large),
             title = stringResource(R.string.settings_section_sort_criteria),
         )
 
@@ -134,7 +133,7 @@ private fun SortOrderSection(
 ) {
     Column(modifier = modifier) {
         SectionTitle(
-            modifier = Modifier.padding(MaterialTheme.spaces.large),
+            modifier = Modifier.padding(ExtendedTheme.spaces.large),
             title = stringResource(R.string.settings_section_sort_order),
         )
 

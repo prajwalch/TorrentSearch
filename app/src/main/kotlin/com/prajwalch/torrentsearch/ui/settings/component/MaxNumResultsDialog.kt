@@ -17,7 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 
 import com.prajwalch.torrentsearch.R
-import com.prajwalch.torrentsearch.ui.theme.spaces
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 
 @Composable
 fun MaxNumResultsDialog(
@@ -51,7 +51,7 @@ fun MaxNumResultsDialog(
                     ),
                     style = MaterialTheme.typography.bodyLarge,
                 )
-                Spacer(modifier = Modifier.height(MaterialTheme.spaces.large))
+                Spacer(modifier = Modifier.height(ExtendedTheme.spaces.large))
                 Slider(
                     state = sliderState,
                     onValueChange = { sliderState.value = (it / incrementBy) * incrementBy },

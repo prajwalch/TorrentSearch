@@ -23,7 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 
 import com.prajwalch.torrentsearch.R
-import com.prajwalch.torrentsearch.ui.theme.spaces
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 
 @Composable
 fun RecentSearchesCard(
@@ -42,14 +42,14 @@ fun RecentSearchesCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = MaterialTheme.spaces.small)
+                .padding(vertical = ExtendedTheme.spaces.small)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(
-                        start = MaterialTheme.spaces.large,
-                        end = MaterialTheme.spaces.small,
+                        start = ExtendedTheme.spaces.large,
+                        end = ExtendedTheme.spaces.small,
                     ),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,

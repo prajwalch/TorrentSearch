@@ -1,7 +1,6 @@
 package com.prajwalch.torrentsearch.ui.searchproviders.component
 
 import android.content.res.Configuration
-
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -13,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Badge
@@ -47,7 +47,7 @@ import com.prajwalch.torrentsearch.domain.model.SearchProviderSafety
 import com.prajwalch.torrentsearch.domain.model.isUnsafe
 import com.prajwalch.torrentsearch.ui.categoryStringResource
 import com.prajwalch.torrentsearch.ui.component.TextUrl
-import com.prajwalch.torrentsearch.ui.theme.spaces
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 
 @Composable
 fun SearchProviderListItem(
@@ -64,7 +64,9 @@ fun SearchProviderListItem(
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
     shapes: ListItemShapes = ListItemDefaults.shapes(),
-    colors: ListItemColors = ListItemDefaults.colors(),
+    colors: ListItemColors = ListItemDefaults.segmentedColors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+    ),
 ) {
     SegmentedListItem(
         modifier = modifier,
@@ -73,7 +75,7 @@ fun SearchProviderListItem(
         onLongClick = onLongClick,
         content = {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.extraSmall),
+                horizontalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.extraSmall),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(name)
@@ -81,12 +83,7 @@ fun SearchProviderListItem(
             }
         },
         supportingContent = {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(
-                    space = MaterialTheme.spaces.extraSmall,
-                    alignment = Alignment.CenterVertically,
-                ),
-            ) {
+            Column(verticalArrangement = Arrangement.Center) {
                 HomepageUrl(url)
                 SupportedCategories(
                     categories = supportedCategories,
@@ -97,18 +94,17 @@ fun SearchProviderListItem(
         },
         trailingContent = {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.extraSmall),
+                horizontalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.extraSmall),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (safety is SearchProviderSafety.Unsafe) {
                     QuestionMarkButton(onClick = { onShowUnsafeReason(safety.reason) })
                 }
 
-                Crossfade(lockStatus) { providerProtectionStatus ->
-                    if (providerProtectionStatus == SearchProviderLockStatus.Locked) {
-                        LockOpenButton(onClick = onUnlock)
-                    } else {
-                        Switch(checked = enabled, onCheckedChange = onEnable)
+                Crossfade(lockStatus) { targetLockStatus ->
+                    when (targetLockStatus) {
+                        SearchProviderLockStatus.Locked -> LockOpenButton(onClick = onUnlock)
+                        else -> Switch(checked = enabled, onCheckedChange = onEnable)
                     }
                 }
             }
@@ -118,27 +114,20 @@ fun SearchProviderListItem(
 }
 
 @Composable
-private fun LockStatusIcon(
-    lockStatus: SearchProviderLockStatus,
-    modifier: Modifier = Modifier,
-) {
+private fun LockStatusIcon(lockStatus: SearchProviderLockStatus, modifier: Modifier = Modifier) {
     Crossfade(modifier = modifier, targetState = lockStatus) { status ->
         when (status) {
-            SearchProviderLockStatus.Locked -> {
-                Icon(
-                    painter = painterResource(R.drawable.ic_shield_lock),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error,
-                )
-            }
+            SearchProviderLockStatus.Locked -> Icon(
+                painter = painterResource(R.drawable.ic_shield_lock),
+                contentDescription = null,
+                tint = ExtendedTheme.colorScheme.warning.color,
+            )
 
-            SearchProviderLockStatus.Unlocked -> {
-                Icon(
-                    painter = painterResource(R.drawable.ic_shield_checked),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.secondary,
-                )
-            }
+            SearchProviderLockStatus.Unlocked -> Icon(
+                painter = painterResource(R.drawable.ic_shield_checked),
+                contentDescription = null,
+                tint = ExtendedTheme.colorScheme.success.color,
+            )
 
             else -> {}
         }
@@ -161,7 +150,7 @@ private fun HomepageUrl(url: String, modifier: Modifier = Modifier) {
             modifier = modifier,
             text = url,
             overflow = TextOverflow.Ellipsis,
-            maxLines = 2,
+            maxLines = 1,
         )
     }
 }
@@ -186,10 +175,19 @@ private fun SupportedCategories(
     Box(modifier = modifier.height(IntrinsicSize.Max)) {
         Row(
             modifier = Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.extraSmall),
+            horizontalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.extraSmall),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            categories.forEach { CategoryBadge(it) }
+            categories.forEachIndexed { index, category ->
+                Text(categoryStringResource(category))
+
+                if (index != (categories.size - 1))
+                    Text(
+                        text = "\u2022",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+            }
 
             if (showFadeOut) {
                 Spacer(Modifier.width(fadeOutWidth))
@@ -209,24 +207,19 @@ private fun SupportedCategories(
 }
 
 @Composable
-private fun CategoryBadge(category: Category, modifier: Modifier = Modifier) {
-    Badge(
-        modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-    ) {
-        Text(text = categoryStringResource(category))
-    }
-}
-
-@Composable
 private fun UnsafeBadge(modifier: Modifier = Modifier) {
     Badge(
         modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.errorContainer,
-        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        containerColor = ExtendedTheme.colorScheme.warning.colorContainer,
+        contentColor = ExtendedTheme.colorScheme.warning.onColorContainer,
     ) {
-        Text(text = stringResource(R.string.safety_status_unsafe))
+        Icon(
+            modifier = Modifier.size(12.dp),
+            painter = painterResource(R.drawable.ic_warning),
+            contentDescription = null,
+        )
+        Spacer(Modifier.width(ExtendedTheme.spaces.extraSmall))
+        Text(stringResource(R.string.safety_status_unsafe))
     }
 }
 

@@ -36,7 +36,7 @@ import coil3.request.ImageRequest
 import coil3.request.transformations
 
 import com.prajwalch.torrentsearch.R
-import com.prajwalch.torrentsearch.ui.theme.spaces
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 
 @Composable
 fun NsfwPosterImage(
@@ -88,7 +88,7 @@ private fun TapToRevealHint(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         VisibilityOffIcon()
-        Spacer(Modifier.height(MaterialTheme.spaces.small))
+        Spacer(Modifier.height(ExtendedTheme.spaces.small))
         TapToRevealText()
     }
 }
@@ -101,7 +101,7 @@ private fun VisibilityOffIcon(
     Icon(
         modifier = modifier
             .background(color = backgroundColor, shape = CircleShape)
-            .padding(MaterialTheme.spaces.small),
+            .padding(ExtendedTheme.spaces.small),
         painter = painterResource(R.drawable.ic_visibility_off),
         contentDescription = null,
         tint = MaterialTheme.colorScheme.onSurface

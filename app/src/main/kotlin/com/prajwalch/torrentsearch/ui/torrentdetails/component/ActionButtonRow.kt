@@ -10,7 +10,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
@@ -25,8 +24,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 
 import com.prajwalch.torrentsearch.R
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 import com.prajwalch.torrentsearch.ui.theme.TorrentSearchTheme
-import com.prajwalch.torrentsearch.ui.theme.spaces
 
 @Composable
 fun ActionButtonRow(
@@ -43,7 +42,7 @@ fun ActionButtonRow(
         BookmarkButton(isBookmarked = isBookmarked, onToggleBookmark = onToggleBookmark)
         DownloadTorrentFileButton(onClick = onDownloadTorrentFile)
 
-        Spacer(Modifier.width(MaterialTheme.spaces.extraSmall))
+        Spacer(Modifier.width(ExtendedTheme.spaces.extraSmall))
         // "Open magnet link"
         Button(
             onClick = onOpenMagnetLink,

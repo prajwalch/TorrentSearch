@@ -13,7 +13,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardColors
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -34,8 +33,8 @@ import com.prajwalch.torrentsearch.R
 import com.prajwalch.torrentsearch.domain.model.Category
 import com.prajwalch.torrentsearch.ui.categoryStringResource
 import com.prajwalch.torrentsearch.ui.extension.toRelativeTimeSpanString
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 import com.prajwalch.torrentsearch.ui.theme.TorrentSearchTheme
-import com.prajwalch.torrentsearch.ui.theme.spaces
 
 import java.time.Instant
 
@@ -44,7 +43,7 @@ private object TorrentInfoCardDefaults {
 
     val Colors: CardColors
         @Composable get() = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         )
 
     val Border: BorderStroke
@@ -59,7 +58,7 @@ private object TorrentInfoCardDefaults {
         @Composable get() = MaterialTheme.shapes.medium
 
     val InnerContainerColor: Color
-        @Composable get() = MaterialTheme.colorScheme.surfaceContainerHigh
+        @Composable get() = MaterialTheme.colorScheme.surfaceContainerLowest
 }
 
 @Composable
@@ -83,8 +82,8 @@ fun TorrentInfoCard(
         border = TorrentInfoCardDefaults.Border,
     ) {
         Column(
-            modifier = Modifier.padding(MaterialTheme.spaces.large),
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.small),
+            modifier = Modifier.padding(ExtendedTheme.spaces.large),
+            verticalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.small),
         ) {
             TorrentMetadataRow(
                 modifier = Modifier.fillMaxWidth(),
@@ -120,28 +119,28 @@ private fun TorrentMetadataRow(
 ) {
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.small),
+        horizontalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TorrentMetadataTile(
             modifier = Modifier.weight(1f),
             leadingIcon = R.drawable.ic_storage,
             label = stringResource(R.string.torrent_details_label_file_size),
-            value = size,
+            content = size,
         )
         TorrentMetadataTile(
             modifier = Modifier.weight(1f),
             leadingIcon = R.drawable.ic_upload,
             label = stringResource(R.string.torrent_details_label_seeders),
-            value = seeders?.toString(),
-            contentColor = MaterialTheme.colorScheme.primary,
+            content = seeders?.toString(),
+            contentColor = ExtendedTheme.colorScheme.success.color,
         )
         TorrentMetadataTile(
             modifier = Modifier.weight(1f),
             leadingIcon = R.drawable.ic_download,
             label = stringResource(R.string.torrent_details_label_peers),
-            value = peers?.toString(),
-            contentColor = MaterialTheme.colorScheme.tertiary,
+            content = peers?.toString(),
+            contentColor = MaterialTheme.colorScheme.error,
         )
     }
 }
@@ -150,7 +149,7 @@ private fun TorrentMetadataRow(
 private fun TorrentMetadataTile(
     @DrawableRes leadingIcon: Int,
     label: String,
-    value: String?,
+    content: String?,
     modifier: Modifier = Modifier,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
 ) {
@@ -160,14 +159,13 @@ private fun TorrentMetadataTile(
         color = TorrentInfoCardDefaults.InnerContainerColor,
     ) {
         Column(
-            modifier = Modifier.padding(MaterialTheme.spaces.medium),
+            modifier = Modifier.padding(ExtendedTheme.spaces.medium),
             verticalArrangement = Arrangement.spacedBy(
-                space = MaterialTheme.spaces.extraSmall,
+                space = ExtendedTheme.spaces.extraSmall,
                 alignment = Alignment.CenterVertically,
             ),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-
             Column(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -187,11 +185,11 @@ private fun TorrentMetadataTile(
             }
 
             Text(
-                text = value ?: "-",
+                text = content ?: "-",
                 maxLines = 1,
                 overflow = TextOverflow.MiddleEllipsis,
                 fontWeight = FontWeight.Medium,
-                color = if (value != null) {
+                color = if (content != null) {
                     contentColor
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
@@ -217,8 +215,8 @@ private fun TorrentAdditionalInfoColumn(
         color = TorrentInfoCardDefaults.InnerContainerColor,
     ) {
         Column(
-            modifier = Modifier.padding(MaterialTheme.spaces.large),
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.small),
+            modifier = Modifier.padding(ExtendedTheme.spaces.large),
+            verticalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.small),
         ) {
             InfoRow(
                 leadingIcon = R.drawable.ic_calendar_month,
@@ -258,7 +256,7 @@ private fun InfoRow(
 ) {
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.medium),
+        horizontalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.medium),
     ) {
         Icon(
             modifier = Modifier.size(TorrentInfoCardDefaults.LeadingIconSize),
@@ -296,16 +294,17 @@ private fun InfoHash(
 ) {
     Surface(
         modifier = modifier,
+        onClick = onCopy,
         shape = TorrentInfoCardDefaults.InnerContainerShape,
         color = TorrentInfoCardDefaults.InnerContainerColor,
     ) {
         Row(
             modifier = Modifier
                 .padding(
-                    horizontal = MaterialTheme.spaces.large,
-                    vertical = MaterialTheme.spaces.medium,
+                    horizontal = ExtendedTheme.spaces.large,
+                    vertical = ExtendedTheme.spaces.medium,
                 ),
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.medium),
+            horizontalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.medium),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -331,12 +330,11 @@ private fun InfoHash(
                 )
             }
 
-            FilledTonalIconButton(onClick = onCopy) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_copy),
-                    contentDescription = null,
-                )
-            }
+            Icon(
+                modifier = Modifier.size(20.dp),
+                painter = painterResource(R.drawable.ic_copy),
+                contentDescription = null,
+            )
         }
     }
 }
@@ -344,7 +342,7 @@ private fun InfoHash(
 @Preview
 @Composable
 private fun TorrentInfoCardPreview() {
-    TorrentSearchTheme {
+    TorrentSearchTheme(darkTheme = true) {
         TorrentInfoCard(
             size = "1.22 GB",
             seeders = 20U,

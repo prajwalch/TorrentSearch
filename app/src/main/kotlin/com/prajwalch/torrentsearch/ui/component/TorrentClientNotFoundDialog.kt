@@ -26,7 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
 import com.prajwalch.torrentsearch.R
-import com.prajwalch.torrentsearch.ui.theme.spaces
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 
 private val torrentClients = listOf(
     TorrentClient(
@@ -97,7 +97,7 @@ fun TorrentClientNotFoundDialog(
 private fun DialogContent(modifier: Modifier = Modifier) {
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.extraLarge),
+        verticalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.extraLarge),
     ) {
         Text(stringResource(R.string.torrent_client_not_found_content))
 

@@ -23,7 +23,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -61,7 +60,7 @@ import com.prajwalch.torrentsearch.ui.settings.component.SettingsItemCard
 import com.prajwalch.torrentsearch.ui.settings.component.SettingsListItem
 import com.prajwalch.torrentsearch.ui.sortCriteriaStringResource
 import com.prajwalch.torrentsearch.ui.sortOrderStringResource
-import com.prajwalch.torrentsearch.ui.theme.spaces
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 
 import org.koin.androidx.compose.koinViewModel
 
@@ -98,9 +97,9 @@ fun SettingsScreen(
     ) { innerPadding ->
         Column(
             modifier = Modifier
-                .padding(innerPadding + PaddingValues(horizontal = MaterialTheme.spaces.large))
+                .padding(innerPadding + PaddingValues(horizontal = ExtendedTheme.spaces.large))
                 .verticalScroll(state = rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.large),
+            verticalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.large),
         ) {
             AppearanceSection(
                 uiState = uiState.appearanceSettings,
@@ -146,7 +145,7 @@ fun SettingsScreen(
                 },
             )
 
-            Spacer(Modifier.height(MaterialTheme.spaces.large))
+            Spacer(Modifier.height(ExtendedTheme.spaces.large))
         }
     }
 }
@@ -182,7 +181,7 @@ private fun AppearanceSection(
 ) {
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.large),
+        verticalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.large),
     ) {
         SectionTitle(stringResource(R.string.settings_group_appearance))
 
@@ -207,7 +206,7 @@ private fun AppearanceSection(
                 leadingIcon = painterResource(R.drawable.ic_dark_mode),
                 title = stringResource(R.string.settings_dark_theme),
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.small)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.small)) {
                     DarkTheme.entries.forEach {
                         DarkThemeOption(
                             modifier = Modifier.weight(1f),
@@ -253,7 +252,7 @@ private fun GeneralSection(
 ) {
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.large),
+        verticalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.large),
     ) {
         SectionTitle(stringResource(R.string.settings_group_general))
 
@@ -352,7 +351,7 @@ private fun ContentAndPrivacySection(
 
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.large),
+        verticalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.large),
     ) {
         SectionTitle(stringResource(R.string.settings_group_content_and_privacy))
 
@@ -459,7 +458,7 @@ private fun SearchSection(
 
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.large),
+        verticalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.large),
     ) {
         SectionTitle(stringResource(R.string.settings_group_search))
 
@@ -522,7 +521,7 @@ private fun NetworkSection(
 
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.large),
+        verticalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.large),
     ) {
         SectionTitle(stringResource(R.string.settings_group_network))
 
@@ -569,7 +568,7 @@ private fun AboutSection(
 
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.large)
+        verticalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.large)
     ) {
         SectionTitle(stringResource(R.string.settings_group_about))
 

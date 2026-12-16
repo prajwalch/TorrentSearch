@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -27,12 +26,14 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import com.prajwalch.torrentsearch.R
 import com.prajwalch.torrentsearch.ui.extension.copyText
 import com.prajwalch.torrentsearch.ui.searchhistory.component.DeleteAllConfirmationDialog
 import com.prajwalch.torrentsearch.ui.searchhistory.component.EmptySearchHistoryState
 import com.prajwalch.torrentsearch.ui.searchhistory.component.SearchHistoryList
-import com.prajwalch.torrentsearch.ui.theme.spaces
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
+
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
@@ -99,7 +100,7 @@ fun SearchHistoryScreen(
                     }
                 },
                 onDeleteSearchHistory = { viewModel.deleteSearchHistory(id = it) },
-                contentPadding = PaddingValues(horizontal = MaterialTheme.spaces.large),
+                contentPadding = PaddingValues(horizontal = ExtendedTheme.spaces.large),
             )
         }
     }

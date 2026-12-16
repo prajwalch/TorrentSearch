@@ -24,8 +24,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 
 import com.prajwalch.torrentsearch.R
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 import com.prajwalch.torrentsearch.ui.theme.TorrentSearchTheme
-import com.prajwalch.torrentsearch.ui.theme.spaces
 
 @Composable
 fun SettingsItemCard(
@@ -44,8 +44,8 @@ fun SettingsItemCard(
         ),
     ) {
         Column(
-            modifier = Modifier.padding(MaterialTheme.spaces.large),
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.large),
+            modifier = Modifier.padding(ExtendedTheme.spaces.large),
+            verticalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.large),
         ) {
             SettingsItemCardHeader(
                 title = title,
@@ -67,7 +67,7 @@ private fun SettingsItemCardHeader(
 ) {
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.large)
+        horizontalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.large)
     ) {
         CompositionLocalProvider(
             LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant

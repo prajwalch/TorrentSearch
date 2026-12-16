@@ -11,7 +11,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
@@ -32,7 +31,7 @@ import com.prajwalch.torrentsearch.ui.browse.BrowseViewFilters
 import com.prajwalch.torrentsearch.ui.categoryStringResource
 import com.prajwalch.torrentsearch.ui.component.RoundedDropdownMenu
 import com.prajwalch.torrentsearch.ui.iconResId
-import com.prajwalch.torrentsearch.ui.theme.spaces
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 
 import kotlinx.collections.immutable.ImmutableList
 
@@ -85,7 +84,7 @@ fun BrowseFilters(
     LazyRow(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(
-            space = MaterialTheme.spaces.small,
+            space = ExtendedTheme.spaces.small,
             alignment = Alignment.CenterHorizontally,
         ),
         verticalAlignment = Alignment.CenterVertically,

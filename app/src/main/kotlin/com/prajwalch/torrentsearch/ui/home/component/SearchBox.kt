@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,8 +25,8 @@ import androidx.compose.ui.tooling.preview.Preview
 
 import com.prajwalch.torrentsearch.domain.model.Category
 import com.prajwalch.torrentsearch.ui.search.component.ExpandableSearchBar
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 import com.prajwalch.torrentsearch.ui.theme.TorrentSearchTheme
-import com.prajwalch.torrentsearch.ui.theme.spaces
 
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -57,7 +56,7 @@ fun SearchBox(
             categories = categories,
             selectedCategory = selectedCategory,
             onCategoryClick = onCategorySelect,
-            contentPadding = PaddingValues(horizontal = MaterialTheme.spaces.large),
+            contentPadding = PaddingValues(horizontal = ExtendedTheme.spaces.large),
         )
     }
     // Prevent search bar from being autofocused on older Android versions
@@ -78,7 +77,7 @@ fun SearchBox(
 
     Column(
         modifier = modifier.then(focusableModifier),
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.small),
+        verticalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.small),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         ExpandableSearchBar(
@@ -113,7 +112,7 @@ fun SearchBox(
                 onClick = { onSearch(textFieldState.text.toString()) },
                 enabled = enableSearchButton,
             )
-            Spacer(Modifier.width(MaterialTheme.spaces.small))
+            Spacer(Modifier.width(ExtendedTheme.spaces.small))
             BrowseButton(onClick = onBrowse)
         }
     }

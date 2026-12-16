@@ -51,8 +51,8 @@ import com.prajwalch.torrentsearch.domain.model.SearchProviderError
 import com.prajwalch.torrentsearch.ui.component.BottomInfo
 import com.prajwalch.torrentsearch.ui.component.StackTraceCard
 import com.prajwalch.torrentsearch.ui.search.ErrorItem
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 import com.prajwalch.torrentsearch.ui.theme.TorrentSearchTheme
-import com.prajwalch.torrentsearch.ui.theme.spaces
 
 import kotlinx.collections.immutable.ImmutableList
 
@@ -90,9 +90,9 @@ private fun BottomSheetContent(
 ) {
     Column(modifier = modifier) {
         // Header
-        Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.small)) {
+        Column(verticalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.small)) {
             Text(
-                modifier = Modifier.padding(horizontal = MaterialTheme.spaces.large),
+                modifier = Modifier.padding(horizontal = ExtendedTheme.spaces.large),
                 text = stringResource(R.string.search_errors_bottom_sheet_title),
                 style = MaterialTheme.typography.titleLarge,
             )
@@ -101,8 +101,8 @@ private fun BottomSheetContent(
 
         LazyColumn(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.small),
-            contentPadding = PaddingValues(MaterialTheme.spaces.large),
+            verticalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.small),
+            contentPadding = PaddingValues(ExtendedTheme.spaces.large),
         ) {
             items(
                 items = errorItems,
@@ -119,7 +119,7 @@ private fun BottomSheetContent(
 
         Column {
             HorizontalDivider()
-            BottomInfo(modifier = Modifier.padding(MaterialTheme.spaces.large)) {
+            BottomInfo(modifier = Modifier.padding(ExtendedTheme.spaces.large)) {
                 Text(text = stringResource(R.string.search_info_troubleshoot_help))
             }
         }
@@ -210,7 +210,7 @@ private fun ErrorItemCard(
             StackTraceSection(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(MaterialTheme.spaces.large),
+                    .padding(ExtendedTheme.spaces.large),
                 stackTrace = errorItem.providerError.cause?.stackTraceToString(),
             )
         }
@@ -238,11 +238,11 @@ private fun ErrorItem.supportingText(): String {
 private fun StackTraceSection(stackTrace: String?, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.small),
+        verticalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.small),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.large),
+            horizontalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.large),
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_data_object),

@@ -61,8 +61,8 @@ import com.prajwalch.torrentsearch.ui.component.ContentStateDefaults
 import com.prajwalch.torrentsearch.ui.component.FilterSearchBar
 import com.prajwalch.torrentsearch.ui.component.TorrentClientNotFoundDialog
 import com.prajwalch.torrentsearch.ui.rememberTorrentListState
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 import com.prajwalch.torrentsearch.ui.theme.TorrentSearchTheme
-import com.prajwalch.torrentsearch.ui.theme.spaces
 import com.prajwalch.torrentsearch.ui.torrentactions.TorrentActionsBottomSheet
 
 import kotlinx.coroutines.flow.collectLatest
@@ -228,8 +228,8 @@ private fun BookmarksScreenContent(
             AnimatedVisibility(visible = showSwipeDeleteTip) {
                 SwipeDeleteTipNotice(
                     modifier = Modifier
-                        .padding(horizontal = MaterialTheme.spaces.large)
-                        .padding(top = MaterialTheme.spaces.small),
+                        .padding(horizontal = ExtendedTheme.spaces.large)
+                        .padding(top = ExtendedTheme.spaces.small),
                     onClose = onHideSwipeDeleteTip,
                 )
             }
@@ -240,8 +240,8 @@ private fun BookmarksScreenContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(
-                        horizontal = MaterialTheme.spaces.large,
-                        vertical = MaterialTheme.spaces.small,
+                        horizontal = ExtendedTheme.spaces.large,
+                        vertical = ExtendedTheme.spaces.small,
                     ),
                 textFieldState = textFieldState,
                 placeholder = { Text(stringResource(R.string.bookmarks_search_query_hint)) },
@@ -295,7 +295,7 @@ private fun BookmarksScreenContent(
                         bookmarks = targetBookmarksState.bookmarks,
                         onBookmarkClick = onBookmarkClick,
                         onDeleteBookmark = onDeleteBookmark,
-                        contentPadding = PaddingValues(MaterialTheme.spaces.large),
+                        contentPadding = PaddingValues(ExtendedTheme.spaces.large),
                         lazyListState = lazyListState,
                     )
                 }
@@ -309,15 +309,15 @@ private fun SwipeDeleteTipNotice(onClose: () -> Unit, modifier: Modifier = Modif
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.tertiaryContainer,
-        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+        color = ExtendedTheme.colorScheme.info.colorContainer,
+        contentColor = ExtendedTheme.colorScheme.info.onColorContainer,
     ) {
         Row(
             modifier = Modifier.padding(
-                horizontal = MaterialTheme.spaces.large,
-                vertical = MaterialTheme.spaces.medium,
+                horizontal = ExtendedTheme.spaces.large,
+                vertical = ExtendedTheme.spaces.medium,
             ),
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.large),
+            horizontalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.large),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(

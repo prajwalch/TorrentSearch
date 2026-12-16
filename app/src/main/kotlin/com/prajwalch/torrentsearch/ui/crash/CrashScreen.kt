@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.prajwalch.torrentsearch.R
 import com.prajwalch.torrentsearch.constant.TorrentSearchConstants
 import com.prajwalch.torrentsearch.ui.component.StackTraceCard
-import com.prajwalch.torrentsearch.ui.theme.spaces
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 
 @Composable
 fun CrashScreen(
@@ -44,8 +44,8 @@ fun CrashScreen(
         Column(
             modifier = Modifier
                 .padding(innerPadding)
-                .padding(MaterialTheme.spaces.large),
-            verticalArrangement = Arrangement.spacedBy(space = MaterialTheme.spaces.large),
+                .padding(ExtendedTheme.spaces.large),
+            verticalArrangement = Arrangement.spacedBy(space = ExtendedTheme.spaces.large),
         ) {
             Icon(
                 modifier = Modifier.size(48.dp),
@@ -63,7 +63,7 @@ fun CrashScreen(
                     stackTrace = it,
                 )
             }
-            Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.small)) {
+            Column(verticalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.small)) {
                 ExportCrashLogsButton(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = {

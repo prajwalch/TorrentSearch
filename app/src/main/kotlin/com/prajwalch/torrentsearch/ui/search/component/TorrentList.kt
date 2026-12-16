@@ -38,7 +38,7 @@ import com.prajwalch.torrentsearch.domain.model.Torrent
 import com.prajwalch.torrentsearch.ui.categoryStringResource
 import com.prajwalch.torrentsearch.ui.component.LazyColumnWithScrollbar
 import com.prajwalch.torrentsearch.ui.component.TorrentListItem
-import com.prajwalch.torrentsearch.ui.theme.spaces
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 
 import kotlinx.collections.immutable.ImmutableList
 
@@ -78,7 +78,7 @@ fun TorrentList(
             // Fill the box, so that pull to refresh also works when the list is empty.
             modifier = Modifier.fillMaxSize(),
             state = lazyListState,
-            contentPadding = PaddingValues(MaterialTheme.spaces.large),
+            contentPadding = PaddingValues(ExtendedTheme.spaces.large),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         ) {
             item {
@@ -122,7 +122,7 @@ fun TorrentList(
             NoExactMatchesState(
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .padding(horizontal = MaterialTheme.spaces.large),
+                    .padding(horizontal = ExtendedTheme.spaces.large),
                 hiddenTorrentsCount = hiddenTorrentsCount,
                 onShowAllResults = onShowAllResults,
             )
@@ -142,7 +142,7 @@ private fun SearchResultsSummary(
 ) {
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.large),
+        horizontalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.large),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val categoryName = categoryStringResource(category)

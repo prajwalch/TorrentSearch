@@ -1,18 +1,13 @@
 package com.prajwalch.torrentsearch.ui.searchproviders.component
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -33,15 +28,16 @@ fun SearchProvidersScreenTopBar(
     onDisableAll: () -> Unit,
     onCheckProviders: () -> Unit,
     onResetToDefault: () -> Unit,
+    subtitle: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    subtitle: @Composable (() -> Unit)? = null,
     scrollBehavior: TopAppBarScrollBehavior? = null,
 ) {
     var showOverflowMenu by rememberSaveable { mutableStateOf(false) }
 
     TopAppBar(
         modifier = modifier,
-        title = { TopAppBarTitle(subtitle = subtitle) },
+        title = { Text(stringResource(R.string.search_providers_screen_title)) },
+        subtitle = subtitle,
         navigationIcon = {
             IconButton(onClick = onNavigateBack) {
                 Icon(
@@ -83,22 +79,6 @@ fun SearchProvidersScreenTopBar(
         },
         scrollBehavior = scrollBehavior,
     )
-}
-
-@Composable
-private fun TopAppBarTitle(
-    modifier: Modifier = Modifier,
-    subtitle: @Composable (() -> Unit)? = null,
-) {
-    Column(modifier = modifier) {
-        Text(stringResource(R.string.search_providers_screen_title))
-        CompositionLocalProvider(
-            LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant,
-            LocalTextStyle provides MaterialTheme.typography.labelMedium,
-        ) {
-            subtitle?.invoke()
-        }
-    }
 }
 
 @Composable

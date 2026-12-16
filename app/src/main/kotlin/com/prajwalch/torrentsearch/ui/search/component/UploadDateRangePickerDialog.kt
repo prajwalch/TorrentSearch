@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDateRangePickerState
@@ -17,7 +16,7 @@ import androidx.compose.ui.res.stringResource
 
 import com.prajwalch.torrentsearch.R
 import com.prajwalch.torrentsearch.ui.search.TorrentFilter
-import com.prajwalch.torrentsearch.ui.theme.spaces
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 
 @Composable
 fun UploadDateRangePickerDialog(
@@ -63,7 +62,7 @@ fun UploadDateRangePickerDialog(
             state = dateRangePickerState,
             title = {
                 Text(
-                    modifier = Modifier.padding(MaterialTheme.spaces.large),
+                    modifier = Modifier.padding(ExtendedTheme.spaces.large),
                     text = stringResource(R.string.search_filter_upload_date_range_title),
                 )
             },

@@ -28,8 +28,8 @@ import androidx.compose.ui.unit.dp
 
 import com.prajwalch.torrentsearch.R
 import com.prajwalch.torrentsearch.ui.home.ProvidersCheckState
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 import com.prajwalch.torrentsearch.ui.theme.TorrentSearchTheme
-import com.prajwalch.torrentsearch.ui.theme.spaces
 
 @Composable
 fun ProvidersCheckNotificationBar(
@@ -47,14 +47,14 @@ fun ProvidersCheckNotificationBar(
         when (it) {
             ProvidersCheckState.Checking -> MaterialTheme.colorScheme.surfaceContainerHigh
             ProvidersCheckState.Error -> MaterialTheme.colorScheme.errorContainer
-            is ProvidersCheckState.Complete -> MaterialTheme.colorScheme.primaryContainer
+            is ProvidersCheckState.Complete -> ExtendedTheme.colorScheme.success.colorContainer
         }
     }
     val contentColor by transition.animateColor {
         when (it) {
             ProvidersCheckState.Checking -> MaterialTheme.colorScheme.onSurface
             ProvidersCheckState.Error -> MaterialTheme.colorScheme.onErrorContainer
-            is ProvidersCheckState.Complete -> MaterialTheme.colorScheme.onPrimaryContainer
+            is ProvidersCheckState.Complete -> ExtendedTheme.colorScheme.success.onColorContainer
         }
     }
 
@@ -80,8 +80,8 @@ fun ProvidersCheckNotificationBar(
             shadowElevation = 6.dp,
         ) {
             Row(
-                modifier = Modifier.padding(MaterialTheme.spaces.large),
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.large),
+                modifier = Modifier.padding(ExtendedTheme.spaces.large),
+                horizontalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.large),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 // Leading icon

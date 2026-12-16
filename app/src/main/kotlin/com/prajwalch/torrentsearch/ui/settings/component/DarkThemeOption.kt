@@ -30,8 +30,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 import com.prajwalch.torrentsearch.R
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 import com.prajwalch.torrentsearch.ui.theme.TorrentSearchTheme
-import com.prajwalch.torrentsearch.ui.theme.spaces
 
 private object DarkThemeOptionDefaults {
     val Height: Dp = 80.dp
@@ -95,10 +95,10 @@ fun DarkThemeOption(
         ),
     ) {
         Column(
-            modifier = Modifier.padding(MaterialTheme.spaces.medium),
+            modifier = Modifier.padding(ExtendedTheme.spaces.medium),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(
-                space = MaterialTheme.spaces.extraSmall,
+                space = ExtendedTheme.spaces.extraSmall,
                 alignment = Alignment.CenterVertically,
             ),
         ) {

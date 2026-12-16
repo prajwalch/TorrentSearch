@@ -28,7 +28,7 @@ import androidx.compose.ui.res.stringResource
 
 import com.prajwalch.torrentsearch.R
 import com.prajwalch.torrentsearch.ui.search.TorrentFilter
-import com.prajwalch.torrentsearch.ui.theme.spaces
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -42,10 +42,10 @@ fun UploadDateFilterBottomSheet(
     ModalBottomSheet(modifier = modifier, onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
-                .padding(horizontal = MaterialTheme.spaces.large)
-                .padding(bottom = MaterialTheme.spaces.large)
+                .padding(horizontal = ExtendedTheme.spaces.large)
+                .padding(bottom = ExtendedTheme.spaces.large)
                 .animateContentSize(),
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.large)
+            verticalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.large)
         ) {
             Text(
                 text = stringResource(R.string.search_filter_upload_date_title),
@@ -75,7 +75,7 @@ private fun UploadDateChipRow(
 ) {
     FlowRow(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.small),
+        horizontalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.small),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         TorrentFilter.UploadDate.Predefined.entries.forEach {

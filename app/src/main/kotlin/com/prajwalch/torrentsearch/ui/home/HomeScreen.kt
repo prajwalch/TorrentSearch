@@ -45,7 +45,7 @@ import com.prajwalch.torrentsearch.ui.home.component.EnableSearchProvidersDialog
 import com.prajwalch.torrentsearch.ui.home.component.ProvidersCheckNotificationBar
 import com.prajwalch.torrentsearch.ui.home.component.RecentSearchesCard
 import com.prajwalch.torrentsearch.ui.home.component.SearchBox
-import com.prajwalch.torrentsearch.ui.theme.spaces
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 
 import org.koin.androidx.compose.koinViewModel
 
@@ -127,7 +127,7 @@ fun HomeScreen(
                     ProvidersCheckNotificationBar(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
-                            .padding(MaterialTheme.spaces.large)
+                            .padding(ExtendedTheme.spaces.large)
                             .fillMaxWidth(),
                         state = it,
                         onDismiss = { viewModel.finishProvidersCheck() },
@@ -209,7 +209,7 @@ private fun HomeScreenContent(
             if (!showRecentSearches) {
                 50.dp
             } else {
-                MaterialTheme.spaces.large
+                ExtendedTheme.spaces.large
             }
         )
 
@@ -218,7 +218,7 @@ private fun HomeScreenContent(
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.extraLarge),
+            verticalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.extraLarge),
         ) {
             Text(
                 text = stringResource(R.string.app_name),
@@ -238,13 +238,13 @@ private fun HomeScreenContent(
 
         AnimatedVisibility(visible = showRecentSearches) {
             RecentSearchesCard(
-                modifier = Modifier.padding(horizontal = MaterialTheme.spaces.large),
+                modifier = Modifier.padding(horizontal = ExtendedTheme.spaces.large),
                 queries = uiState.recentSearches,
                 onQueryClick = { query -> onSearch(query, uiState.selectedCategory) },
                 onClose = onHideRecentSearches,
             )
         }
 
-        Spacer(Modifier.height(MaterialTheme.spaces.large))
+        Spacer(Modifier.height(ExtendedTheme.spaces.large))
     }
 }

@@ -2,7 +2,6 @@ package com.prajwalch.torrentsearch.ui.searchproviders.component
 
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -13,7 +12,7 @@ import androidx.compose.ui.unit.dp
 
 import com.prajwalch.torrentsearch.R
 import com.prajwalch.torrentsearch.ui.component.RoundedDropdownMenu
-import com.prajwalch.torrentsearch.ui.theme.spaces
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 
 @Composable
 fun TorznabContextMenu(
@@ -27,7 +26,7 @@ fun TorznabContextMenu(
         modifier = modifier,
         expanded = expanded,
         onDismissRequest = onDismiss,
-        offset = DpOffset(x = MaterialTheme.spaces.large, y = 0.dp),
+        offset = DpOffset(x = ExtendedTheme.spaces.large, y = 0.dp),
     ) {
         DropdownMenuItem(
             onClick = onEditConfiguration,

@@ -15,7 +15,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -51,7 +50,7 @@ import com.prajwalch.torrentsearch.ui.component.FilterSearchBar
 import com.prajwalch.torrentsearch.ui.component.NoInternetConnectionState
 import com.prajwalch.torrentsearch.ui.component.TorrentClientNotFoundDialog
 import com.prajwalch.torrentsearch.ui.rememberTorrentListState
-import com.prajwalch.torrentsearch.ui.theme.spaces
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 import com.prajwalch.torrentsearch.ui.torrentactions.TorrentActionsBottomSheet
 
 import kotlinx.coroutines.flow.collectLatest
@@ -149,8 +148,8 @@ fun BrowseScreen(
                     FilterSearchBar(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = MaterialTheme.spaces.large)
-                            .padding(top = MaterialTheme.spaces.small),
+                            .padding(horizontal = ExtendedTheme.spaces.large)
+                            .padding(top = ExtendedTheme.spaces.small),
                         textFieldState = textFieldState,
                         placeholder = { Text(stringResource(R.string.browse_search_query_hint)) },
                     )
@@ -174,7 +173,7 @@ fun BrowseScreen(
                     enableDeadTorrents = enableViewFilters,
                     enableHideViewed = enableViewFilters,
                     enableSearchProvidersFilter = enableViewFilters,
-                    contentPadding = PaddingValues(horizontal = MaterialTheme.spaces.large),
+                    contentPadding = PaddingValues(horizontal = ExtendedTheme.spaces.large),
                 )
             }
 
@@ -203,7 +202,7 @@ fun BrowseScreen(
                         TorrentsUnavailableState(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(horizontal = MaterialTheme.spaces.large),
+                                .padding(horizontal = ExtendedTheme.spaces.large),
                             onNavigateToProviders = onNavigateToProviders,
                             onTryAgain = viewModel::loadTorrents,
                         )

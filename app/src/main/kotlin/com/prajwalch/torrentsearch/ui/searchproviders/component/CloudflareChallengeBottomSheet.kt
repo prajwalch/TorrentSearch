@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
@@ -36,7 +35,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 import com.prajwalch.torrentsearch.R
-import com.prajwalch.torrentsearch.ui.theme.spaces
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 
 private sealed interface ChallengeSolveState {
     data object Solving : ChallengeSolveState
@@ -73,8 +72,8 @@ fun CloudflareChallengeBottomSheet(
         Column(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = MaterialTheme.spaces.large)
-                .padding(bottom = MaterialTheme.spaces.large)
+                .padding(horizontal = ExtendedTheme.spaces.large)
+                .padding(bottom = ExtendedTheme.spaces.large)
                 .animateContentSize()
         ) {
             IconButton(

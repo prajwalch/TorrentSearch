@@ -41,7 +41,7 @@ import com.prajwalch.torrentsearch.ui.searchproviders.addedit.component.LearnHow
 import com.prajwalch.torrentsearch.ui.searchproviders.addedit.component.OutlinedUrlTextField
 import com.prajwalch.torrentsearch.ui.searchproviders.addedit.component.SaveButton
 import com.prajwalch.torrentsearch.ui.searchproviders.addedit.component.SupportedCategories
-import com.prajwalch.torrentsearch.ui.theme.spaces
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 
 import org.koin.androidx.compose.koinViewModel
 
@@ -102,14 +102,14 @@ fun AddEditSearchProviderScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.small),
+            verticalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.small),
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = MaterialTheme.spaces.large)
+                    .padding(horizontal = ExtendedTheme.spaces.large)
                     .verticalScroll(state = rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.extraLarge),
+                verticalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.extraLarge),
             ) {
                 TorznabConfigForm(
                     modifier = Modifier.fillMaxWidth(),
@@ -123,7 +123,7 @@ fun AddEditSearchProviderScreen(
                 )
 
                 LearnHowToAddLinkInfo(
-                    modifier = Modifier.padding(vertical = MaterialTheme.spaces.large),
+                    modifier = Modifier.padding(vertical = ExtendedTheme.spaces.large),
                 )
             }
         }
@@ -163,12 +163,12 @@ private fun TorznabConfigForm(
 ) {
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.large),
+        verticalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.large),
     ) {
         Card {
             Column(
-                modifier = Modifier.padding(MaterialTheme.spaces.large),
-                verticalArrangement = Arrangement.spacedBy(space = MaterialTheme.spaces.small),
+                modifier = Modifier.padding(ExtendedTheme.spaces.large),
+                verticalArrangement = Arrangement.spacedBy(space = ExtendedTheme.spaces.small),
             ) {
                 OutlinedTextField(
                     modifier = Modifier.fillMaxWidth(),
@@ -218,8 +218,8 @@ private fun TorznabConfigForm(
 
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(
-                modifier = Modifier.padding(MaterialTheme.spaces.large),
-                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.small),
+                modifier = Modifier.padding(ExtendedTheme.spaces.large),
+                verticalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.small),
             ) {
                 Column {
                     Text(

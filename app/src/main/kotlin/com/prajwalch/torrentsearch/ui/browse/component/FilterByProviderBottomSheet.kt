@@ -28,7 +28,7 @@ import androidx.compose.ui.res.stringResource
 
 import com.prajwalch.torrentsearch.R
 import com.prajwalch.torrentsearch.ui.browse.BrowseViewFilters
-import com.prajwalch.torrentsearch.ui.theme.spaces
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 
 import kotlinx.collections.immutable.ImmutableList
 
@@ -47,7 +47,7 @@ fun FilterByProviderBottomSheet(
         BottomSheetContent(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = MaterialTheme.spaces.large),
+                .padding(horizontal = ExtendedTheme.spaces.large),
             filterOptions = filterOptions,
             onToggleSearchProvider = onToggleSearchProvider,
             onSelectAll = onSelectAll,
@@ -80,8 +80,8 @@ private fun BottomSheetContent(
         }
 
         FlowRow(
-            modifier = Modifier.padding(vertical = MaterialTheme.spaces.large),
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.small),
+            modifier = Modifier.padding(vertical = ExtendedTheme.spaces.large),
+            horizontalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.small),
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             filterOptions.forEach {

@@ -28,7 +28,7 @@ import androidx.compose.ui.res.stringResource
 
 import com.prajwalch.torrentsearch.R
 import com.prajwalch.torrentsearch.ui.search.TorrentFilter
-import com.prajwalch.torrentsearch.ui.theme.spaces
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 
 import kotlinx.collections.immutable.ImmutableList
 
@@ -47,7 +47,7 @@ fun SearchProviderFilterBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = MaterialTheme.spaces.large),
+                .padding(horizontal = ExtendedTheme.spaces.large),
         ) {
             BottomSheetHeader(
                 onSelectAll = onSelectAll,
@@ -55,7 +55,7 @@ fun SearchProviderFilterBottomSheet(
                 onInvertSelection = onInvertSelection,
             )
             SearchProviderFilterChipRow(
-                modifier = Modifier.padding(vertical = MaterialTheme.spaces.large),
+                modifier = Modifier.padding(vertical = ExtendedTheme.spaces.large),
                 filterOptions = filterOptions,
                 onToggleSearchProvider = onToggleSearchProvider,
             )
@@ -72,7 +72,7 @@ private fun BottomSheetHeader(
 ) {
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.large),
+        horizontalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.large),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -154,7 +154,7 @@ private fun SearchProviderFilterChipRow(
 ) {
     FlowRow(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.small),
+        horizontalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.small),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         filterOptions.forEach {

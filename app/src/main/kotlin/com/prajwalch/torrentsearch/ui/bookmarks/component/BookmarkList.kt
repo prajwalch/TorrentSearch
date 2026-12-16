@@ -29,7 +29,7 @@ import com.prajwalch.torrentsearch.R
 import com.prajwalch.torrentsearch.domain.model.Torrent
 import com.prajwalch.torrentsearch.ui.component.LazyColumnWithScrollbar
 import com.prajwalch.torrentsearch.ui.component.TorrentListItem
-import com.prajwalch.torrentsearch.ui.theme.spaces
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 
 import kotlinx.coroutines.launch
 
@@ -103,7 +103,7 @@ private fun BookmarkListItem(
                         shape = shapes.shape,
                     )
                     .wrapContentSize(align = Alignment.CenterEnd)
-                    .padding(horizontal = MaterialTheme.spaces.large),
+                    .padding(horizontal = ExtendedTheme.spaces.large),
                 painter = painterResource(R.drawable.ic_delete),
                 contentDescription = null,
                 tint = deleteIconColor,

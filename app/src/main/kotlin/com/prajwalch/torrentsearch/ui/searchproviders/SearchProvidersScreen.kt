@@ -16,7 +16,6 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetValue
@@ -60,7 +59,7 @@ import com.prajwalch.torrentsearch.ui.searchproviders.component.ResetToDefaultDi
 import com.prajwalch.torrentsearch.ui.searchproviders.component.SearchProvidersScreenTopBar
 import com.prajwalch.torrentsearch.ui.searchproviders.component.TorznabProviderFilterRow
 import com.prajwalch.torrentsearch.ui.searchproviders.component.TorznabProviderList
-import com.prajwalch.torrentsearch.ui.theme.spaces
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
@@ -199,12 +198,13 @@ fun SearchProvidersScreen(
                 onCheckProviders = viewModel::checkProviders,
                 onResetToDefault = { showResetToDefaultDialog = true },
                 subtitle = {
-                    val countStats = stringResource(
-                        R.string.settings_search_providers_summary_format,
-                        uiState.enabledProvidersCount,
-                        uiState.totalProvidersCount,
+                    Text(
+                        stringResource(
+                            R.string.settings_search_providers_summary_format,
+                            uiState.enabledProvidersCount,
+                            uiState.totalProvidersCount,
+                        )
                     )
-                    Text(countStats)
                 },
                 scrollBehavior = scrollBehavior,
             )
@@ -230,8 +230,8 @@ fun SearchProvidersScreen(
                 FilterSearchBar(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = MaterialTheme.spaces.small)
-                        .padding(horizontal = MaterialTheme.spaces.large),
+                        .padding(top = ExtendedTheme.spaces.small)
+                        .padding(horizontal = ExtendedTheme.spaces.large),
                     textFieldState = textFieldState,
                     placeholder = { Text(stringResource(R.string.search_providers_search_hint)) },
                 )
@@ -307,7 +307,7 @@ private fun BuiltinsTabContent(
 ) {
     Column(modifier = modifier) {
         BuiltinProviderFilterRow(
-            modifier = Modifier.padding(horizontal = MaterialTheme.spaces.large),
+            modifier = Modifier.padding(horizontal = ExtendedTheme.spaces.large),
             category = filterCategory,
             onCategorySelect = onCategorySelect,
             lock = filterLock,
@@ -322,7 +322,7 @@ private fun BuiltinsTabContent(
             lockedProviders = lockedProviders,
             onEnableProvider = onEnableProvider,
             onUnlockProvider = onUnlockProvider,
-            contentPadding = PaddingValues(MaterialTheme.spaces.large),
+            contentPadding = PaddingValues(ExtendedTheme.spaces.large),
         )
     }
 }
@@ -346,7 +346,7 @@ private fun TorznabTabContent(
             )
         } else {
             TorznabProviderFilterRow(
-                modifier = Modifier.padding(horizontal = MaterialTheme.spaces.large),
+                modifier = Modifier.padding(horizontal = ExtendedTheme.spaces.large),
                 category = filterCategory,
                 onCategorySelect = onCategorySelect,
             )
@@ -360,9 +360,9 @@ private fun TorznabTabContent(
                 onEditConfig = onEditConfig,
                 onDeleteConfig = onDeleteConfig,
                 contentPadding = PaddingValues(
-                    start = MaterialTheme.spaces.large,
-                    top = MaterialTheme.spaces.large,
-                    end = MaterialTheme.spaces.large,
+                    start = ExtendedTheme.spaces.large,
+                    top = ExtendedTheme.spaces.large,
+                    end = ExtendedTheme.spaces.large,
                     bottom = 80.dp,
                 ),
             )

@@ -11,10 +11,12 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -23,16 +25,53 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 import com.prajwalch.torrentsearch.R
 import com.prajwalch.torrentsearch.domain.model.Category
 import com.prajwalch.torrentsearch.ui.extension.toRelativeTimeSpanString
 import com.prajwalch.torrentsearch.ui.iconResId
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 import com.prajwalch.torrentsearch.ui.theme.TorrentSearchTheme
-import com.prajwalch.torrentsearch.ui.theme.spaces
 
 import java.time.Instant
+
+private object TorrentListItemDefaults {
+    val TorrentNameTextStyle: TextStyle
+        @Composable
+        @ReadOnlyComposable
+        get() = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
+
+    val MetadataTextStyle: TextStyle
+        @Composable
+        @ReadOnlyComposable
+        get() = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium)
+
+    val MetadataIconSize: Dp = 16.dp
+
+    @Composable
+    fun shapes(): ListItemShapes = ListItemDefaults.shapes()
+
+    @Composable
+    fun colors(): ListItemColors =
+        ListItemDefaults.segmentedColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
+        )
+
+    @Composable
+    fun MetadataIcon(
+        @DrawableRes iconResId: Int,
+        modifier: Modifier = Modifier,
+        contentDescription: String? = null,
+    ) {
+        Icon(
+            modifier = modifier.size(MetadataIconSize),
+            painter = painterResource(iconResId),
+            contentDescription = contentDescription,
+        )
+    }
+}
 
 @Composable
 fun TorrentListItem(
@@ -46,10 +85,8 @@ fun TorrentListItem(
     providerName: String,
     isNSFW: Boolean,
     modifier: Modifier = Modifier,
-    shapes: ListItemShapes = ListItemDefaults.shapes(),
-    colors: ListItemColors = ListItemDefaults.colors(
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-    ),
+    shapes: ListItemShapes = TorrentListItemDefaults.shapes(),
+    colors: ListItemColors = TorrentListItemDefaults.colors(),
 ) {
     SegmentedListItem(
         modifier = modifier,
@@ -58,10 +95,9 @@ fun TorrentListItem(
         content = {
             Text(
                 text = name,
-                fontWeight = FontWeight.SemiBold,
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 3,
-                style = MaterialTheme.typography.bodyMedium,
+                style = TorrentListItemDefaults.TorrentNameTextStyle,
             )
         },
         leadingContent = {
@@ -77,17 +113,18 @@ fun TorrentListItem(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.small),
+                    horizontalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.small),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     uploadDate?.let { Text(it.toRelativeTimeSpanString()) }
                     if (isNSFW) NSFWBadge()
                 }
+
                 Text(providerName)
             }
         },
         supportingContent = {
-            TorrentMetadata(
+            TorrentMetadataRow(
                 size = size,
                 seeders = seeders,
                 peers = peers,
@@ -98,7 +135,7 @@ fun TorrentListItem(
 }
 
 @Composable
-fun TorrentMetadata(
+fun TorrentMetadataRow(
     size: String?,
     seeders: UInt?,
     peers: UInt?,
@@ -106,85 +143,68 @@ fun TorrentMetadata(
 ) {
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.extraSmall),
+        horizontalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.extraSmall),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        size?.let { TorrentMetadataItem(text = { TorrentMetadataText(it) }) }
+        size?.let {
+            TorrentMetadata(
+                icon = { TorrentListItemDefaults.MetadataIcon(R.drawable.ic_storage) },
+                content = { Text(it) },
+            )
+        }
 
         seeders?.let {
-            if (size != null) BulletPoint()
-            TorrentMetadataItem(
-                icon = { TorrentMetadataIcon(R.drawable.ic_upload) },
-                text = { TorrentMetadataText(it.toString()) },
-                contentColor = MaterialTheme.colorScheme.primary,
+            if (size != null) {
+                MetadataSeparator()
+            }
+
+            TorrentMetadata(
+                icon = { TorrentListItemDefaults.MetadataIcon(R.drawable.ic_upload) },
+                content = { Text(it.toString()) },
+                color = ExtendedTheme.colorScheme.success.color,
             )
         }
 
         peers?.let {
-            if (size != null || seeders != null) BulletPoint()
-            TorrentMetadataItem(
-                icon = { TorrentMetadataIcon(R.drawable.ic_download) },
-                text = { TorrentMetadataText(it.toString()) },
-                contentColor = MaterialTheme.colorScheme.tertiary,
+            if (size != null || seeders != null) {
+                MetadataSeparator()
+            }
+
+            TorrentMetadata(
+                icon = { TorrentListItemDefaults.MetadataIcon(R.drawable.ic_download) },
+                content = { Text(it.toString()) },
+                color = MaterialTheme.colorScheme.error,
             )
         }
     }
 }
 
 @Composable
-private fun TorrentMetadataItem(
-    text: @Composable () -> Unit,
+private fun TorrentMetadata(
+    content: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     icon: @Composable (() -> Unit)? = null,
-    contentColor: Color = LocalContentColor.current,
+    color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    textStyle: TextStyle = TorrentListItemDefaults.MetadataTextStyle,
 ) {
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.extraSmall),
+        horizontalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.extraSmall),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CompositionLocalProvider(LocalContentColor provides contentColor) {
-            icon?.let { it() }
-            text()
+        CompositionLocalProvider(LocalContentColor provides color) {
+            icon?.invoke()
+            ProvideTextStyle(value = textStyle, content = content)
         }
     }
 }
 
 @Composable
-private fun TorrentMetadataIcon(
-    @DrawableRes icon: Int,
-    modifier: Modifier = Modifier,
-    tint: Color = LocalContentColor.current,
-) {
-    Icon(
-        modifier = modifier.size(16.dp),
-        painter = painterResource(icon),
-        contentDescription = null,
-        tint = tint,
-    )
-}
-
-@Composable
-private fun TorrentMetadataText(
-    text: String,
-    modifier: Modifier = Modifier,
-    fontWeight: FontWeight? = null,
-    style: TextStyle = MaterialTheme.typography.bodySmall,
-) {
-    Text(
-        modifier = modifier,
-        text = text,
-        fontWeight = fontWeight,
-        style = style,
-    )
-}
-
-@Composable
-private fun BulletPoint(modifier: Modifier = Modifier) {
+private fun MetadataSeparator(modifier: Modifier = Modifier) {
     Text(
         modifier = modifier,
         text = "\u2022",
-        style = MaterialTheme.typography.bodySmall,
+        style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }
@@ -195,14 +215,14 @@ private fun TorrentListItemDarkPreview() {
     TorrentSearchTheme(darkTheme = true) {
         TorrentListItem(
             onClick = {},
-            name = "Sinners.2025.1080p [Yts] [H.265] something",
-            size = null,
+            name = "Sinners.2025.1080p [Yts] [H.265]",
+            size = "2.1 GB",
             seeders = 200u,
-            peers = 5000u,
+            peers = 200u,
             uploadDate = Instant.now(),
             category = Category.Movies,
-            providerName = "UIndex",
-            isNSFW = false,
+            providerName = "ProviderName",
+            isNSFW = true,
         )
     }
 }
@@ -213,14 +233,14 @@ private fun TorrentListItemLightPreview() {
     TorrentSearchTheme {
         TorrentListItem(
             onClick = {},
-            name = "Sinners.2025.1080p [Yts] [H.265] something",
+            name = "Sinners.2025.1080p [Yts] [H.265]",
             size = "2.1 GB",
             seeders = 200u,
-            peers = 5000u,
+            peers = 200u,
             uploadDate = Instant.now(),
             category = Category.Movies,
-            providerName = "UIndex",
-            isNSFW = false,
+            providerName = "ProviderName",
+            isNSFW = true,
         )
     }
 }

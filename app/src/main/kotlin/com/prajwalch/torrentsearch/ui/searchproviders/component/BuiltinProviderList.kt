@@ -27,7 +27,7 @@ import com.prajwalch.torrentsearch.R
 import com.prajwalch.torrentsearch.domain.model.BuiltinSearchProviderInfo
 import com.prajwalch.torrentsearch.domain.model.SearchProviderLockStatus
 import com.prajwalch.torrentsearch.provider.SearchProviderId
-import com.prajwalch.torrentsearch.ui.theme.spaces
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 
 @Composable
 fun BuiltinProviderList(
@@ -58,7 +58,7 @@ fun BuiltinProviderList(
                 onUnlockProvider = onUnlockProvider,
             )
 
-            item { Spacer(Modifier.height(MaterialTheme.spaces.medium)) }
+            item { Spacer(Modifier.height(ExtendedTheme.spaces.medium)) }
         }
 
         if (readyProviders.isNotEmpty()) {
@@ -128,9 +128,6 @@ private fun LazyListScope.providers(
             },
             onShowUnsafeReason = { reasonResId -> showUnsafeReason = reasonResId },
             shapes = ListItemDefaults.segmentedShapes(index, items.size),
-            colors = ListItemDefaults.colors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-            ),
         )
     }
 }
@@ -139,7 +136,7 @@ private fun LazyListScope.providers(
 private fun GroupLabel(label: String, itemsCount: Int, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.extraSmall),
+        horizontalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.extraSmall),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(

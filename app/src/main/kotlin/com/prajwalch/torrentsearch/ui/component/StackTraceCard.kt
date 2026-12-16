@@ -32,8 +32,8 @@ import androidx.compose.ui.unit.dp
 
 import com.prajwalch.torrentsearch.R
 import com.prajwalch.torrentsearch.ui.extension.copyText
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 import com.prajwalch.torrentsearch.ui.theme.TorrentSearchTheme
-import com.prajwalch.torrentsearch.ui.theme.spaces
 
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -48,7 +48,7 @@ fun StackTraceCard(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
     ),
-    contentPadding: PaddingValues = PaddingValues(MaterialTheme.spaces.large),
+    contentPadding: PaddingValues = PaddingValues(ExtendedTheme.spaces.large),
 ) {
     var stackTraceCopied by rememberSaveable(stackTrace) { mutableStateOf(false) }
 

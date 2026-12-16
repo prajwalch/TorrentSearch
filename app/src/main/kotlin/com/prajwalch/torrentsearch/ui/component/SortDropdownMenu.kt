@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -16,7 +15,7 @@ import com.prajwalch.torrentsearch.domain.model.SortCriteria
 import com.prajwalch.torrentsearch.domain.model.SortOrder
 import com.prajwalch.torrentsearch.ui.sortCriteriaStringResource
 import com.prajwalch.torrentsearch.ui.sortOrderStringResource
-import com.prajwalch.torrentsearch.ui.theme.spaces
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 
 @Composable
 fun SortDropdownMenu(
@@ -48,9 +47,9 @@ fun SortDropdownMenu(
             )
         }
 
-        Spacer(Modifier.height(MaterialTheme.spaces.small))
+        Spacer(Modifier.height(ExtendedTheme.spaces.small))
         HorizontalDivider()
-        Spacer(Modifier.height(MaterialTheme.spaces.small))
+        Spacer(Modifier.height(ExtendedTheme.spaces.small))
 
         for (order in SortOrder.entries) {
             DropdownMenuItem(

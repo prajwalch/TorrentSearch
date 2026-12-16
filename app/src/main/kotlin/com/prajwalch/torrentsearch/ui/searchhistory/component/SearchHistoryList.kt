@@ -25,7 +25,7 @@ import com.prajwalch.torrentsearch.R
 import com.prajwalch.torrentsearch.data.repository.SearchHistoriesByDate
 import com.prajwalch.torrentsearch.data.repository.SearchHistoryDate
 import com.prajwalch.torrentsearch.domain.model.SearchHistoryId
-import com.prajwalch.torrentsearch.ui.theme.spaces
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -60,7 +60,7 @@ fun SearchHistoryList(
             }
 
             item {
-                Spacer(Modifier.height(MaterialTheme.spaces.small))
+                Spacer(Modifier.height(ExtendedTheme.spaces.small))
             }
 
             itemsIndexed(items = histories, key = { _, history -> history.id }) { index, history ->
@@ -75,7 +75,7 @@ fun SearchHistoryList(
             }
 
             item {
-                Spacer(Modifier.height(MaterialTheme.spaces.small))
+                Spacer(Modifier.height(ExtendedTheme.spaces.small))
             }
         }
     }
@@ -97,34 +97,6 @@ private fun LocalDate.toMediumDateString(): String {
     val dateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
     return this.format(dateTimeFormatter)
 }
-
-//@Composable
-//fun SearchHistoryList(
-//    histories: List<SearchHistory>,
-//    onSearchRequest: (String) -> Unit,
-//    onCopyQueryToClipboard: (String) -> Unit,
-//    onDeleteSearchHistory: (SearchHistoryId) -> Unit,
-//    modifier: Modifier = Modifier,
-//    contentPadding: PaddingValues = PaddingValues(0.dp),
-//) {
-//    LazyColumn(modifier = modifier, contentPadding = contentPadding) {
-//        items(items = histories, key = { it.id }) {
-//            SearchHistoryListItem(
-//                modifier = Modifier
-//                    .animateItem()
-//                    .combinedClickable(
-//                        interactionSource = null,
-//                        indication = LocalIndication.current,
-//                        onClick = { onSearchRequest(it.query) },
-//                        onLongClick = { onCopyQueryToClipboard(it.query) },
-//                    ),
-//                query = it.query,
-//                onDeleteClick = { onDeleteSearchHistory(it.id) },
-//            )
-//        }
-//    }
-//}
-//
 
 @Composable
 private fun SearchHistoryListItem(
@@ -155,24 +127,8 @@ private fun SearchHistoryListItem(
                 )
             }
         },
-        colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        ),
     )
-//    ListItem(
-//        modifier = modifier,
-//        leadingContent = {
-//            Icon(
-//                painter = painterResource(R.drawable.ic_history),
-//                contentDescription = null,
-//            )
-//        },
-//        content = { Text(text = query) },
-//        trailingContent = {
-//            IconButton(onClick = onDeleteClick) {
-//                Icon(
-//                    painter = painterResource(R.drawable.ic_delete),
-//                    contentDescription = null,
-//                )
-//            }
-//        },
-//    )
 }

@@ -7,7 +7,6 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,12 +22,13 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
@@ -38,14 +38,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -57,13 +54,13 @@ import com.prajwalch.torrentsearch.constant.TorrentSearchConstants
 import com.prajwalch.torrentsearch.domain.model.Torrent
 import com.prajwalch.torrentsearch.ui.categoryStringResource
 import com.prajwalch.torrentsearch.ui.component.NSFWBadge
-import com.prajwalch.torrentsearch.ui.component.TorrentMetadata
+import com.prajwalch.torrentsearch.ui.component.TorrentMetadataRow
 import com.prajwalch.torrentsearch.ui.extension.copyText
 import com.prajwalch.torrentsearch.ui.extension.openMagnetLink
 import com.prajwalch.torrentsearch.ui.extension.startTextShareIntent
 import com.prajwalch.torrentsearch.ui.extension.toRelativeTimeSpanString
 import com.prajwalch.torrentsearch.ui.iconResId
-import com.prajwalch.torrentsearch.ui.theme.spaces
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 
 import kotlinx.coroutines.launch
 
@@ -196,11 +193,11 @@ private fun BottomSheetContent(
 ) {
     Column(
         modifier = modifier
-            .padding(horizontal = MaterialTheme.spaces.large)
-            .padding(bottom = MaterialTheme.spaces.large)
+            .padding(horizontal = ExtendedTheme.spaces.large)
+            .padding(bottom = ExtendedTheme.spaces.large)
             .verticalScroll(state = rememberScrollState())
             .animateContentSize(),
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.large),
+        verticalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.large),
     ) {
         BottomSheetHeader(
             torrent = torrent,
@@ -211,20 +208,20 @@ private fun BottomSheetContent(
 
         HorizontalDivider()
 
-        Column(
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.small),
-        ) {
+        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
             MagnetLinkActionItem(
                 state = magnetLinkState,
                 onOpenMagnetLink = onOpenMagnetLink,
                 onCopyMagnetLink = onCopyMagnetLink,
                 onShareMagnetLink = onShareMagnetLink,
+                shapes = ListItemDefaults.segmentedShapes(0, 3),
             )
 
             TorrentFileActionItem(
                 state = torrentFileState,
                 onDownloadTorrentFile = onDownloadTorrentFile,
                 onCreateTorrentFile = onCreateTorrentFile,
+                shapes = ListItemDefaults.segmentedShapes(1, 3),
             )
 
             DetailsPageActionItem(
@@ -232,6 +229,7 @@ private fun BottomSheetContent(
                 onCopyDetailsPageLink = onCopyDetailsPageLink,
                 onShareDetailsPageLink = onShareDetailsPageLink,
                 enabled = !torrent.detailsPageUrl.isNullOrBlank(),
+                shapes = ListItemDefaults.segmentedShapes(2, 3),
             )
         }
     }
@@ -247,7 +245,7 @@ private fun BottomSheetHeader(
 ) {
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.medium),
+        horizontalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.medium),
     ) {
         Icon(
             painter = painterResource(torrent.category.iconResId()),
@@ -256,7 +254,7 @@ private fun BottomSheetHeader(
         )
 
         Column(modifier = Modifier.weight(1f)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.small)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.small)) {
                 torrent.uploadDate?.let {
                     Text(
                         text = it.toRelativeTimeSpanString(),
@@ -286,7 +284,7 @@ private fun BottomSheetHeader(
             CompositionLocalProvider(
                 LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant,
             ) {
-                TorrentMetadata(
+                TorrentMetadataRow(
                     size = torrent.size,
                     seeders = torrent.seeders,
                     peers = torrent.peers,
@@ -321,12 +319,9 @@ private fun BottomSheetHeader(
 
 private object ActionItemDefaults {
     val colors: ListItemColors
-        @Composable get() = ListItemDefaults.colors(
+        @Composable get() = ListItemDefaults.segmentedColors(
             leadingContentColor = MaterialTheme.colorScheme.primary,
         )
-
-    val shape: Shape
-        @Composable get() = MaterialTheme.shapes.large
 }
 
 @Composable
@@ -336,15 +331,13 @@ private fun MagnetLinkActionItem(
     onCopyMagnetLink: (String) -> Unit,
     onShareMagnetLink: (String) -> Unit,
     modifier: Modifier = Modifier,
+    shapes: ListItemShapes = ListItemDefaults.shapes(),
 ) {
-    ListItem(
-        modifier = modifier
-            .clip(ActionItemDefaults.shape)
-            .clickable(enabled = state is MagnetLinkState.Ready, role = Role.Button) {
-                if (state is MagnetLinkState.Ready) {
-                    onOpenMagnetLink(state.value)
-                }
-            },
+    SegmentedListItem(
+        modifier = modifier,
+        onClick = { if (state is MagnetLinkState.Ready) onOpenMagnetLink(state.value) },
+        shapes = shapes,
+        enabled = state !is MagnetLinkState.Error,
         leadingContent = {
             Crossfade(
                 targetState = state,
@@ -440,18 +433,18 @@ private fun TorrentFileActionItem(
     onDownloadTorrentFile: (String) -> Unit,
     onCreateTorrentFile: (String) -> Unit,
     modifier: Modifier = Modifier,
+    shapes: ListItemShapes = ListItemDefaults.shapes(),
 ) {
-    ListItem(
-        modifier = modifier
-            .clip(ActionItemDefaults.shape)
-            .clickable(
-                enabled = state is TorrentFileState.LinkReady,
-                role = Role.Button,
-            ) {
-                if (state is TorrentFileState.LinkReady) {
-                    onDownloadTorrentFile(state.value)
-                }
-            },
+    SegmentedListItem(
+        modifier = modifier,
+        onClick = {
+            when (state) {
+                is TorrentFileState.LinkReady -> onDownloadTorrentFile(state.value)
+                is TorrentFileState.DownloadComplete -> onCreateTorrentFile(state.fileName)
+                else -> {}
+            }
+        },
+        shapes = shapes,
         enabled = state != TorrentFileState.LinkUnavailable,
         leadingContent = {
             Crossfade(
@@ -577,15 +570,12 @@ private fun DetailsPageActionItem(
     onShareDetailsPageLink: () -> Unit,
     enabled: Boolean,
     modifier: Modifier = Modifier,
+    shapes: ListItemShapes = ListItemDefaults.shapes(),
 ) {
-    ListItem(
-        modifier = modifier
-            .clip(ActionItemDefaults.shape)
-            .clickable(
-                onClick = onOpenTorrentDetails,
-                enabled = enabled,
-                role = Role.Button,
-            ),
+    SegmentedListItem(
+        modifier = modifier,
+        onClick = onOpenTorrentDetails,
+        shapes = shapes,
         enabled = enabled,
         leadingContent = {
             Icon(

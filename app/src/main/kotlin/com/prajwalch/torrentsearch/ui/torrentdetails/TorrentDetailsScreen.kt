@@ -67,7 +67,7 @@ import com.prajwalch.torrentsearch.ui.component.TorrentClientNotFoundDialog
 import com.prajwalch.torrentsearch.ui.extension.copyText
 import com.prajwalch.torrentsearch.ui.extension.openMagnetLink
 import com.prajwalch.torrentsearch.ui.extension.startTextShareIntent
-import com.prajwalch.torrentsearch.ui.theme.spaces
+import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 import com.prajwalch.torrentsearch.ui.torrentdetails.component.ActionButtonRow
 import com.prajwalch.torrentsearch.ui.torrentdetails.component.DetailsUnavailableState
 import com.prajwalch.torrentsearch.ui.torrentdetails.component.NsfwPosterImage
@@ -227,7 +227,7 @@ fun TorrentDetailsScreen(
                     UnsupportedTorrentSiteState(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(horizontal = MaterialTheme.spaces.large),
+                            .padding(horizontal = ExtendedTheme.spaces.large),
                         host = detailsState.host,
                         onOpenInBrowser = { uriHandler.openUri(viewModel.detailsPageUrl) },
                     )
@@ -237,7 +237,7 @@ fun TorrentDetailsScreen(
                     SomethingWentWrongState(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(horizontal = MaterialTheme.spaces.large),
+                            .padding(horizontal = ExtendedTheme.spaces.large),
                         message = detailsState.message,
                         onTryAgain = viewModel::loadDetails,
                     )
@@ -357,7 +357,7 @@ private fun TorrentDetailsScreenContent(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(state = rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.large),
+            verticalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.large),
         ) {
             HeaderSection(
                 posterUrl = details.posterUrl,
@@ -391,7 +391,7 @@ private fun TorrentDetailsScreenContent(
                 DescriptionSection(description = it, isNSFW = details.isNSFW)
             }
 
-            Spacer(Modifier.height(MaterialTheme.spaces.large))
+            Spacer(Modifier.height(ExtendedTheme.spaces.large))
         }
     }
 }
@@ -409,8 +409,8 @@ private fun HeaderSection(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier.padding(horizontal = MaterialTheme.spaces.large),
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.large),
+        modifier = modifier.padding(horizontal = ExtendedTheme.spaces.large),
+        verticalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.large),
     ) {
         posterUrl?.let {
             if (isNSFW) {
@@ -452,8 +452,8 @@ private fun TorrentInfoSection(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier.padding(horizontal = MaterialTheme.spaces.large),
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.large),
+        modifier = modifier.padding(horizontal = ExtendedTheme.spaces.large),
+        verticalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.large),
     ) {
         SectionTitle(stringResource(R.string.torrent_details_title_info))
         TorrentInfoCard(
@@ -475,17 +475,17 @@ private fun TorrentInfoSection(
 private fun ScreenshotsSection(screenshotUrls: List<String>, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.large),
+        verticalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.large),
     ) {
         SectionTitle(
-            modifier = Modifier.padding(horizontal = MaterialTheme.spaces.large),
+            modifier = Modifier.padding(horizontal = ExtendedTheme.spaces.large),
             title = stringResource(R.string.torrent_details_title_screenshots),
         )
 
         LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.large),
+            horizontalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.large),
             verticalAlignment = Alignment.CenterVertically,
-            contentPadding = PaddingValues(horizontal = MaterialTheme.spaces.large),
+            contentPadding = PaddingValues(horizontal = ExtendedTheme.spaces.large),
         ) {
             items(items = screenshotUrls, key = { it }) {
                 ScreenshotImage(modifier = Modifier.animateItem(), url = it)
@@ -504,9 +504,9 @@ private fun DescriptionSection(
 
     Column(
         modifier = modifier
-            .padding(horizontal = MaterialTheme.spaces.large)
+            .padding(horizontal = ExtendedTheme.spaces.large)
             .animateContentSize(),
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spaces.large),
+        verticalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.large),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
