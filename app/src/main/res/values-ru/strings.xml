@@ -263,4 +263,23 @@
     <string name="home_status_providers_check_failed">Проверка провайдеров не удалась</string>
     <string name="home_status_providers_check_failed_subtitle">Что-то пошло не так</string>
     <string name="search_providers_state_protection_status_update_failed">Что-то пошло не так</string>
+    <string name="search_filter_chip_exact_match">Точное совпадение</string>
+    <string name="search_filter_chip_upload_date">Дата загрузки</string>
+    <string name="search_filter_upload_date_title">Фильтровать по дате загрузки</string>
+    <string name="search_filter_upload_date_any_time">За всё время</string>
+    <string name="search_filter_upload_date_today">Сегодня</string>
+    <string name="search_filter_upload_date_yesterday">Вчера</string>
+    <string name="search_filter_upload_date_last_week">За последнюю неделю</string>
+    <string name="search_filter_upload_date_last_month">За последний месяц</string>
+    <string name="search_filter_upload_date_last_year">За последний год</string>
+    <string name="search_filter_upload_date_range_title">Выбрать диапазон дат загрузки</string>
+    <string name="search_button_custom_range">Настраиваемый промежуток</string>
+    <string name="search_state_no_exact_matches_title">Точных совпадений не найдено</string>
+    <plurals name="search_button_show_all_results">
+        <item quantity="one">Показать %1$d результат</item>
+        <item quantity="few">Показать %1$d результата</item>
+        <item quantity="many">Показать %1$d результатов</item>
+        <item quantity="other">Show all %1$d results</item>
+    </plurals>
+    <string name="search_results_count_with_hidden_format">%1$d результатов для \'%2$s\' (%3$s), %4$d скрыто</string>
 </resources>
