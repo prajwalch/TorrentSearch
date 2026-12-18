@@ -1,6 +1,5 @@
 package com.prajwalch.torrentsearch.ui.browse.component
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlexBox
 import androidx.compose.foundation.layout.FlexDirection
@@ -24,7 +23,6 @@ import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -83,9 +81,7 @@ private fun BottomSheetContent(
         }
 
         FlexBox(
-            modifier = Modifier
-                .padding(vertical = ExtendedTheme.spaces.large)
-                .background(Color.Red),
+            modifier = Modifier.padding(vertical = ExtendedTheme.spaces.large),
             config = {
                 direction(FlexDirection.Row)
                 wrap(FlexWrap.Wrap)
