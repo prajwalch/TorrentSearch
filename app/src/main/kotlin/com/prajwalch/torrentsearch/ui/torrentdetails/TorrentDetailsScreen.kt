@@ -70,12 +70,14 @@ import com.prajwalch.torrentsearch.ui.extension.startTextShareIntent
 import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 import com.prajwalch.torrentsearch.ui.torrentdetails.component.ActionButtonRow
 import com.prajwalch.torrentsearch.ui.torrentdetails.component.DetailsUnavailableState
+import com.prajwalch.torrentsearch.ui.torrentdetails.component.InfoHashCard
 import com.prajwalch.torrentsearch.ui.torrentdetails.component.NsfwPosterImage
 import com.prajwalch.torrentsearch.ui.torrentdetails.component.PosterImage
 import com.prajwalch.torrentsearch.ui.torrentdetails.component.ScreenshotImage
 import com.prajwalch.torrentsearch.ui.torrentdetails.component.SomethingWentWrongState
+import com.prajwalch.torrentsearch.ui.torrentdetails.component.TorrentAdditionalInfoCard
 import com.prajwalch.torrentsearch.ui.torrentdetails.component.TorrentDescription
-import com.prajwalch.torrentsearch.ui.torrentdetails.component.TorrentInfoCard
+import com.prajwalch.torrentsearch.ui.torrentdetails.component.TorrentMetadataCard
 import com.prajwalch.torrentsearch.ui.torrentdetails.component.UnsupportedTorrentSiteState
 
 import kotlinx.coroutines.launch
@@ -456,18 +458,49 @@ private fun TorrentInfoSection(
         verticalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.large),
     ) {
         SectionTitle(stringResource(R.string.torrent_details_title_info))
-        TorrentInfoCard(
-            size = size,
-            seeders = seeders,
-            peers = peers,
-            uploadDate = uploadDate,
-            category = category,
-            provider = providerName,
-            uploader = uploader,
-            lastChecked = lastChecked,
-            infoHash = infoHash,
-            onCopyInfoHash = onCopyInfoHash,
-        )
+
+        Column(verticalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.small)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.small),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TorrentMetadataCard(
+                    modifier = Modifier.weight(1f),
+                    iconResId = R.drawable.ic_storage,
+                    label = stringResource(R.string.torrent_details_label_file_size),
+                    content = size,
+                )
+                TorrentMetadataCard(
+                    modifier = Modifier.weight(1f),
+                    iconResId = R.drawable.ic_upload,
+                    label = stringResource(R.string.torrent_details_label_seeders),
+                    content = seeders?.toString(),
+                    contentColor = ExtendedTheme.colorScheme.success.color,
+                )
+                TorrentMetadataCard(
+                    modifier = Modifier.weight(1f),
+                    iconResId = R.drawable.ic_download,
+                    label = stringResource(R.string.torrent_details_label_peers),
+                    content = peers?.toString(),
+                    contentColor = MaterialTheme.colorScheme.error,
+                )
+            }
+
+            TorrentAdditionalInfoCard(
+                modifier = Modifier.fillMaxWidth(),
+                uploadDate = uploadDate,
+                category = category,
+                provider = providerName,
+                uploader = uploader,
+                lastChecked = lastChecked,
+            )
+
+            InfoHashCard(
+                modifier = Modifier.fillMaxWidth(),
+                hash = infoHash,
+                onCopy = onCopyInfoHash
+            )
+        }
     }
 }
 
