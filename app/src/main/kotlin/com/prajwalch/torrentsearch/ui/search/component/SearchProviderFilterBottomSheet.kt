@@ -2,7 +2,9 @@ package com.prajwalch.torrentsearch.ui.search.component
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlexBox
+import androidx.compose.foundation.layout.FlexDirection
+import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -152,10 +154,13 @@ private fun SearchProviderFilterChipRow(
     onToggleSearchProvider: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    FlowRow(
+    FlexBox(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.small),
-        itemVerticalAlignment = Alignment.CenterVertically,
+        config = {
+            direction(FlexDirection.Row)
+            wrap(FlexWrap.Wrap)
+            columnGap(ExtendedTheme.spaces.small)
+        },
     ) {
         filterOptions.forEach {
             FilterChip(

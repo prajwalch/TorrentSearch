@@ -1,10 +1,10 @@
 package com.prajwalch.torrentsearch.ui.searchproviders.addedit.component
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlexBox
+import androidx.compose.foundation.layout.FlexDirection
+import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 
 import com.prajwalch.torrentsearch.domain.model.Category
@@ -20,11 +20,13 @@ fun SupportedCategories(
         Category.entries.filterNot { it == Category.All }
     }
 
-    FlowRow(
+    FlexBox(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.small),
-        verticalArrangement = Arrangement.Center,
-        itemVerticalAlignment = Alignment.CenterVertically,
+        config = {
+            direction(FlexDirection.Row)
+            wrap(FlexWrap.Wrap)
+            columnGap(ExtendedTheme.spaces.small)
+        },
     ) {
         for (category in allCategories) {
             CategoryInputChip(

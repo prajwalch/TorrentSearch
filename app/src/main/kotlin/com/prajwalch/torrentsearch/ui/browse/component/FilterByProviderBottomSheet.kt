@@ -1,8 +1,10 @@
 package com.prajwalch.torrentsearch.ui.browse.component
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlexBox
+import androidx.compose.foundation.layout.FlexDirection
+import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -22,6 +24,7 @@ import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -79,10 +82,15 @@ private fun BottomSheetContent(
             )
         }
 
-        FlowRow(
-            modifier = Modifier.padding(vertical = ExtendedTheme.spaces.large),
-            horizontalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.small),
-            itemVerticalAlignment = Alignment.CenterVertically,
+        FlexBox(
+            modifier = Modifier
+                .padding(vertical = ExtendedTheme.spaces.large)
+                .background(Color.Red),
+            config = {
+                direction(FlexDirection.Row)
+                wrap(FlexWrap.Wrap)
+                columnGap(ExtendedTheme.spaces.small)
+            },
         ) {
             filterOptions.forEach {
                 FilterChip(

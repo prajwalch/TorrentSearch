@@ -4,7 +4,9 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlexBox
+import androidx.compose.foundation.layout.FlexDirection
+import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -20,7 +22,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
@@ -73,10 +74,13 @@ private fun UploadDateChipRow(
     onDateSelected: (TorrentFilter.UploadDate.Predefined) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    FlowRow(
+    FlexBox(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.small),
-        itemVerticalAlignment = Alignment.CenterVertically,
+        config = {
+            direction(FlexDirection.Row)
+            wrap(FlexWrap.Wrap)
+            columnGap(ExtendedTheme.spaces.small)
+        },
     ) {
         TorrentFilter.UploadDate.Predefined.entries.forEach {
             FilterChip(
