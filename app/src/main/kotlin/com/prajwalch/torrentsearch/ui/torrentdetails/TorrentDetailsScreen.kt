@@ -5,6 +5,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,7 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ContainedLoadingIndicator
@@ -43,6 +44,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -70,6 +72,8 @@ import com.prajwalch.torrentsearch.ui.extension.startTextShareIntent
 import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 import com.prajwalch.torrentsearch.ui.torrentdetails.component.ActionButtonRow
 import com.prajwalch.torrentsearch.ui.torrentdetails.component.DetailsUnavailableState
+import com.prajwalch.torrentsearch.ui.torrentdetails.component.FullscreenMultiImagePreviewer
+import com.prajwalch.torrentsearch.ui.torrentdetails.component.FullscreenSingleImagePreviewer
 import com.prajwalch.torrentsearch.ui.torrentdetails.component.InfoHashCard
 import com.prajwalch.torrentsearch.ui.torrentdetails.component.NsfwPosterImage
 import com.prajwalch.torrentsearch.ui.torrentdetails.component.PosterImage
@@ -325,6 +329,29 @@ private fun TorrentDetailsScreenTopBar(
     )
 }
 
+private data class MultiImagePreviewRequest(
+    val imageUrls: List<String>,
+    val initialImageIndex: Int,
+) {
+    companion object {
+        val Saver = listSaver<MultiImagePreviewRequest?, String>(
+            save = { request ->
+                if (request == null) return@listSaver emptyList()
+
+                request.imageUrls + request.initialImageIndex.toString()
+            },
+            restore = { savedRequest ->
+                if (savedRequest.isEmpty()) return@listSaver null
+
+                MultiImagePreviewRequest(
+                    imageUrls = savedRequest.subList(0, savedRequest.lastIndex),
+                    initialImageIndex = savedRequest.lastOrNull()?.toIntOrNull() ?: 0,
+                )
+            },
+        )
+    }
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun TorrentDetailsScreenContent(
@@ -341,6 +368,26 @@ private fun TorrentDetailsScreenContent(
     blurNSFWImage: Boolean = true,
 ) {
     val pullToRefreshState = rememberPullToRefreshState()
+
+    var singleImagePreviewRequest by rememberSaveable { mutableStateOf<String?>(null) }
+    var multiImagePreviewRequest by rememberSaveable(stateSaver = MultiImagePreviewRequest.Saver) {
+        mutableStateOf(null)
+    }
+
+    singleImagePreviewRequest?.let { imageUrl ->
+        FullscreenSingleImagePreviewer(
+            onDismiss = { singleImagePreviewRequest = null },
+            imageUrl = imageUrl,
+        )
+    }
+
+    multiImagePreviewRequest?.let { request ->
+        FullscreenMultiImagePreviewer(
+            onDismiss = { multiImagePreviewRequest = null },
+            imageUrls = request.imageUrls,
+            initialImageIndex = request.initialImageIndex,
+        )
+    }
 
     PullToRefreshBox(
         modifier = modifier,
@@ -363,6 +410,7 @@ private fun TorrentDetailsScreenContent(
         ) {
             HeaderSection(
                 posterUrl = details.posterUrl,
+                onPosterClick = { singleImagePreviewRequest = it },
                 torrentName = details.name,
                 onOpenMagnetLink = onOpenMagnetLink,
                 onDownloadTorrentFile = onDownloadTorrentFile,
@@ -386,7 +434,16 @@ private fun TorrentDetailsScreenContent(
             )
 
             if (details.screenshotUrls.isNotEmpty()) {
-                ScreenshotsSection(details.screenshotUrls)
+                ScreenshotsSection(
+                    screenshotUrls = details.screenshotUrls,
+                    onScreenshotClick = {
+                        multiImagePreviewRequest =
+                            MultiImagePreviewRequest(
+                                imageUrls = details.screenshotUrls,
+                                initialImageIndex = it
+                            )
+                    },
+                )
             }
 
             details.description?.let {
@@ -401,6 +458,7 @@ private fun TorrentDetailsScreenContent(
 @Composable
 private fun HeaderSection(
     posterUrl: String?,
+    onPosterClick: (url: String) -> Unit,
     torrentName: String,
     onOpenMagnetLink: () -> Unit,
     onDownloadTorrentFile: () -> Unit,
@@ -416,9 +474,13 @@ private fun HeaderSection(
     ) {
         posterUrl?.let {
             if (isNSFW) {
-                NsfwPosterImage(url = it, initialRevealed = !blurNSFWImage)
+                NsfwPosterImage(
+                    url = it,
+                    onClick = { onPosterClick(it) },
+                    initialRevealed = !blurNSFWImage,
+                )
             } else {
-                PosterImage(url = it)
+                PosterImage(url = it, onClick = { onPosterClick(it) })
             }
         }
 
@@ -505,7 +567,11 @@ private fun TorrentInfoSection(
 }
 
 @Composable
-private fun ScreenshotsSection(screenshotUrls: List<String>, modifier: Modifier = Modifier) {
+private fun ScreenshotsSection(
+    screenshotUrls: List<String>,
+    onScreenshotClick: (index: Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.large),
@@ -520,8 +586,13 @@ private fun ScreenshotsSection(screenshotUrls: List<String>, modifier: Modifier 
             verticalAlignment = Alignment.CenterVertically,
             contentPadding = PaddingValues(horizontal = ExtendedTheme.spaces.large),
         ) {
-            items(items = screenshotUrls, key = { it }) {
-                ScreenshotImage(modifier = Modifier.animateItem(), url = it)
+            itemsIndexed(items = screenshotUrls, key = { _, url -> url }) { index, url ->
+                ScreenshotImage(
+                    modifier = Modifier
+                        .clickable { onScreenshotClick(index) }
+                        .animateItem(),
+                    url = url,
+                )
             }
         }
     }

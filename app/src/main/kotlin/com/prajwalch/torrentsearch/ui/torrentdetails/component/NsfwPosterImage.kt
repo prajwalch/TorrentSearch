@@ -5,7 +5,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -41,6 +41,7 @@ import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 @Composable
 fun NsfwPosterImage(
     url: String,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
     height: Dp = PosterImageDefaults.Height,
     aspectRatio: Float = PosterImageDefaults.AspectRatio,
@@ -56,10 +57,13 @@ fun NsfwPosterImage(
             .aspectRatio(ratio = aspectRatio, matchHeightConstraintsFirst = true)
             .clip(shape)
             .border(border = PosterImageDefaults.BorderStroke, shape = shape)
-            .clickable {
-                if (showTapToRevealHint) showTapToRevealHint = false
-                revealed = !revealed
-            },
+            .combinedClickable(
+                onClick = {
+                    if (showTapToRevealHint) showTapToRevealHint = false
+                    revealed = !revealed
+                },
+                onLongClick = { if (revealed) onClick() },
+            ),
         model = ImageRequest.Builder(LocalPlatformContext.current)
             .data(url)
             .apply { if (!revealed) transformations(BlurTransformation()) }

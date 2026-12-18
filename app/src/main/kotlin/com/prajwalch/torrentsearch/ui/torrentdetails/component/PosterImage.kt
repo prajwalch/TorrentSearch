@@ -2,6 +2,7 @@ package com.prajwalch.torrentsearch.ui.torrentdetails.component
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +31,7 @@ object PosterImageDefaults {
 @Composable
 fun PosterImage(
     url: String,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
     height: Dp = PosterImageDefaults.Height,
     aspectRatio: Float = PosterImageDefaults.AspectRatio,
@@ -40,7 +42,8 @@ fun PosterImage(
             .height(height)
             .aspectRatio(aspectRatio, matchHeightConstraintsFirst = true)
             .clip(shape)
-            .border(border = PosterImageDefaults.BorderStroke, shape = shape),
+            .border(border = PosterImageDefaults.BorderStroke, shape = shape)
+            .clickable(onClick = onClick),
         model = url,
         contentDescription = null,
     )
