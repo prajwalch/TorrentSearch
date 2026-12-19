@@ -29,6 +29,7 @@ import com.prajwalch.torrentsearch.domain.model.Category
 import com.prajwalch.torrentsearch.ui.browse.BrowseSort
 import com.prajwalch.torrentsearch.ui.browse.BrowseViewFilters
 import com.prajwalch.torrentsearch.ui.categoryStringResource
+import com.prajwalch.torrentsearch.ui.component.CategoryDropdownMenu
 import com.prajwalch.torrentsearch.ui.component.RoundedDropdownMenu
 import com.prajwalch.torrentsearch.ui.iconResId
 import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
@@ -39,8 +40,9 @@ import kotlinx.collections.immutable.ImmutableList
 fun BrowseFilters(
     sort: BrowseSort,
     onChangeSort: (BrowseSort) -> Unit,
+    selectableCategories: List<Category>,
     category: Category,
-    onChangeCategory: (Category) -> Unit,
+    onCategorySelect: (Category) -> Unit,
     deadTorrents: Boolean,
     onToggleDeadTorrents: () -> Unit,
     hideViewed: Boolean,
@@ -119,12 +121,11 @@ fun BrowseFilters(
         }
 
         item(key = "browse_category", contentType = { category }) {
-            val isDefaultCategorySelected = category == Category.All
             var showCategoryMenu by rememberSaveable(category) { mutableStateOf(false) }
 
             Box {
                 FilterChip(
-                    selected = !isDefaultCategorySelected,
+                    selected = category != Category.All,
                     onClick = { showCategoryMenu = true },
                     leadingIcon = {
                         Icon(
@@ -141,8 +142,9 @@ fun BrowseFilters(
                 CategoryDropdownMenu(
                     expanded = showCategoryMenu,
                     onDismiss = { showCategoryMenu = false },
+                    categories = selectableCategories,
                     selectedCategory = category,
-                    onCategorySelect = onChangeCategory,
+                    onCategorySelect = onCategorySelect,
                 )
             }
         }

@@ -1,4 +1,4 @@
-package com.prajwalch.torrentsearch.ui.searchproviders.component
+package com.prajwalch.torrentsearch.ui.component
 
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -10,12 +10,12 @@ import androidx.compose.ui.res.painterResource
 import com.prajwalch.torrentsearch.R
 import com.prajwalch.torrentsearch.domain.model.Category
 import com.prajwalch.torrentsearch.ui.categoryStringResource
-import com.prajwalch.torrentsearch.ui.component.RoundedDropdownMenu
 
 @Composable
 fun CategoryDropdownMenu(
     expanded: Boolean,
     onDismiss: () -> Unit,
+    categories: List<Category>,
     selectedCategory: Category?,
     onCategorySelect: (Category) -> Unit,
     modifier: Modifier = Modifier,
@@ -23,12 +23,12 @@ fun CategoryDropdownMenu(
     RoundedDropdownMenu(
         modifier = modifier,
         expanded = expanded,
-        onDismissRequest = onDismiss,
+        onDismissRequest = onDismiss
     ) {
-        Category.entries.forEach {
+        categories.forEach {
             DropdownMenuItem(
-                text = { Text(categoryStringResource(it)) },
                 onClick = { onCategorySelect(it) },
+                text = { Text(text = categoryStringResource(it)) },
                 trailingIcon = {
                     if (it == selectedCategory) {
                         Icon(

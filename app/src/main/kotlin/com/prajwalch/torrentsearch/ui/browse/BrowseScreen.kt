@@ -159,8 +159,9 @@ fun BrowseScreen(
                 BrowseFilters(
                     sort = uiState.queryParams.sort,
                     onChangeSort = viewModel::updateBrowseSort,
+                    selectableCategories = uiState.queryParams.selectableCategories,
                     category = uiState.queryParams.category,
-                    onChangeCategory = viewModel::updateCategory,
+                    onCategorySelect = viewModel::updateCategory,
                     deadTorrents = uiState.viewFilters.deadTorrents,
                     onToggleDeadTorrents = viewModel::toggleDeadTorrents,
                     hideViewed = uiState.viewFilters.hideViewed,

@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import com.prajwalch.torrentsearch.R
 import com.prajwalch.torrentsearch.domain.model.Category
 import com.prajwalch.torrentsearch.ui.categoryStringResource
+import com.prajwalch.torrentsearch.ui.component.CategoryDropdownMenu
 import com.prajwalch.torrentsearch.ui.component.RoundedDropdownMenu
 import com.prajwalch.torrentsearch.ui.iconResId
 import com.prajwalch.torrentsearch.ui.searchproviders.BuiltinProviderFilter
@@ -50,6 +51,7 @@ fun BuiltinProviderFilterRow(
             CategoryDropdownMenu(
                 expanded = showCategoryDropdownMenu,
                 onDismiss = { showCategoryDropdownMenu = false },
+                categories = Category.entries,
                 selectedCategory = category,
                 onCategorySelect = onCategorySelect,
             )

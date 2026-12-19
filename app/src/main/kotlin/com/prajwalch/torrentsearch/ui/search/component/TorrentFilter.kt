@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -25,7 +24,7 @@ import androidx.compose.ui.res.stringResource
 import com.prajwalch.torrentsearch.R
 import com.prajwalch.torrentsearch.domain.model.Category
 import com.prajwalch.torrentsearch.ui.categoryStringResource
-import com.prajwalch.torrentsearch.ui.component.RoundedDropdownMenu
+import com.prajwalch.torrentsearch.ui.component.CategoryDropdownMenu
 import com.prajwalch.torrentsearch.ui.iconResId
 import com.prajwalch.torrentsearch.ui.search.TorrentFilter
 import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
@@ -190,15 +189,12 @@ fun TorrentFilter(
         }
 
         item(key = "category", contentType = filter.category) {
-            val isDefaultCategorySelected = filter.category == Category.All
-            var showCategoryOptions by rememberSaveable(filter.category) {
-                mutableStateOf(false)
-            }
+            var showCategoryMenu by rememberSaveable(filter.category) { mutableStateOf(false) }
 
             Box {
                 FilterChip(
-                    selected = !isDefaultCategorySelected,
-                    onClick = { showCategoryOptions = true },
+                    selected = filter.category != Category.All,
+                    onClick = { showCategoryMenu = true },
                     leadingIcon = {
                         Icon(
                             modifier = Modifier.size(FilterChipDefaults.IconSize),
@@ -211,9 +207,10 @@ fun TorrentFilter(
                     enabled = enableCategoryFilter,
                     shapes = FilterChipDefaults.shapes(),
                 )
-                CategoryOptionsDropdownMenu(
-                    expanded = showCategoryOptions,
-                    onDismiss = { showCategoryOptions = false },
+                CategoryDropdownMenu(
+                    expanded = showCategoryMenu,
+                    onDismiss = { showCategoryMenu = false },
+                    categories = filter.categories,
                     selectedCategory = filter.category,
                     onCategorySelect = onUpdateCategory,
                 )
@@ -246,34 +243,4 @@ private fun TorrentFilter.UploadDate.chipLeadingIcon(): Painter {
         else -> R.drawable.ic_calendar_month
     }
     return painterResource(iconResId)
-}
-
-@Composable
-private fun CategoryOptionsDropdownMenu(
-    expanded: Boolean,
-    onDismiss: () -> Unit,
-    selectedCategory: Category,
-    onCategorySelect: (Category) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    RoundedDropdownMenu(
-        modifier = modifier,
-        expanded = expanded,
-        onDismissRequest = onDismiss,
-    ) {
-        Category.entries.forEach {
-            DropdownMenuItem(
-                text = { Text(text = categoryStringResource(it)) },
-                onClick = { onCategorySelect(it) },
-                trailingIcon = {
-                    if (it == selectedCategory) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_check),
-                            contentDescription = null,
-                        )
-                    }
-                },
-            )
-        }
-    }
 }

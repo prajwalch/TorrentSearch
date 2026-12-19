@@ -104,6 +104,7 @@ data class TorrentFilter(
     val hideViewed: Boolean = false,
     val providers: ImmutableList<SearchProviderOption> = persistentListOf(),
     val uploadDate: UploadDate = UploadDate.Predefined.AnyTime,
+    val categories: List<Category> = Category.entries,
     val category: Category = Category.All,
 ) {
     data class SearchProviderOption(
@@ -615,7 +616,12 @@ private class TorrentsProcessor(
             .filterIfAll { if (exactMatchEnabled) add(exactMatchFilter) }
             .sortedWithComparator(sortComparator)
 
-        val torrentFilter = createTorrentFilter(filterConfig, exactMatchEnabled, torrents)
+        val torrentFilter = createTorrentFilter(
+            filterConfig = filterConfig,
+            torrents = torrents,
+            exactMatchEnabled = exactMatchEnabled,
+            nsfwModeEnabled = nsfwModeEnabled,
+        )
 
         return ProcessResult(
             torrents = processedTorrents,
@@ -634,8 +640,9 @@ private class TorrentsProcessor(
      */
     private fun createTorrentFilter(
         filterConfig: TorrentFilterConfig,
-        exactMatchEnabled: Boolean,
         torrents: ImmutableList<Torrent>,
+        exactMatchEnabled: Boolean,
+        nsfwModeEnabled: Boolean,
     ): TorrentFilter {
         val providerFilters = torrents
             .map { it.providerName }
@@ -646,6 +653,11 @@ private class TorrentsProcessor(
                     selected = it !in filterConfig.excludedProviders,
                 )
             }
+        val categories = if (nsfwModeEnabled) {
+            Category.entries
+        } else {
+            Category.entries.filterNot { it.isNSFW }
+        }
 
         return TorrentFilter(
             exactMatch = exactMatchEnabled,
@@ -653,6 +665,7 @@ private class TorrentsProcessor(
             hideViewed = filterConfig.hideViewed,
             providers = providerFilters.toImmutableList(),
             uploadDate = filterConfig.uploadDate,
+            categories = categories,
             category = filterConfig.category,
         )
     }

@@ -63,6 +63,7 @@ sealed interface BrowseContentState {
 
 data class BrowseQueryParams(
     val sort: BrowseSort = BrowseSort.Latest,
+    val selectableCategories: List<Category> = Category.entries,
     val category: Category = Category.All,
 )
 
@@ -97,7 +98,8 @@ class BrowseViewModel(
      * Torrents loader.
      */
     private val torrentsLoader = TorrentsLoader(
-        category = savedStateHandle["category"] ?: Category.All,
+        initialCategory = savedStateHandle["category"] ?: Category.All,
+        settingsRepository = settingsRepository,
         scope = viewModelScope,
         torrentQueryService = torrentQueryService,
         connectivityChecker = connectivityChecker,
@@ -210,29 +212,42 @@ class BrowseViewModel(
  * It is the first stage in the load pipeline which handles the task of fetching
  * torrents, and managing load related states.
  *
- * @param category The initial search [Category]
+ * @param initialCategory The initial search [Category]
  * @param scope The [CoroutineScope] in which the load is performed.
  * @param torrentQueryService The service for querying torrents.
  * @param connectivityChecker The helper class for checking internet connection.
  */
 private class TorrentsLoader(
-    category: Category,
+    initialCategory: Category,
+    settingsRepository: SettingsRepository,
     private val scope: CoroutineScope,
     private val torrentQueryService: TorrentQueryService,
     private val connectivityChecker: ConnectivityChecker,
 ) {
-    /**
-     * The internal, mutable state of query params.
-     *
-     * The query params are updated only on-demand and when doing so, a new
-     * load job is automatically started to fetch new torrents.
-     */
-    private val _queryParams = MutableStateFlow(BrowseQueryParams(category = category))
+    private val sort = MutableStateFlow(BrowseSort.Latest)
+    private val category = MutableStateFlow(initialCategory)
 
     /**
      * The public, read-only state of the query params.
      */
-    val queryParams: StateFlow<BrowseQueryParams> = _queryParams.asStateFlow()
+    val queryParams: Flow<BrowseQueryParams> =
+        combine(
+            sort,
+            category,
+            settingsRepository.enableNSFWMode,
+        ) { sort, category, nsfwModeEnabled ->
+            val selectableCategories = if (nsfwModeEnabled) {
+                Category.entries
+            } else {
+                Category.entries.filterNot { it.isNSFW }
+            }
+
+            BrowseQueryParams(
+                sort = sort,
+                selectableCategories = selectableCategories,
+                category = category,
+            )
+        }
 
     /**
      * The internal, mutable state of content state.
@@ -268,7 +283,7 @@ private class TorrentsLoader(
      * Replaces the current sort with [sort] and triggers a fresh torrents fetch.
      */
     fun updateBrowseSort(sort: BrowseSort) {
-        _queryParams.update { it.copy(sort = sort) }
+        this.sort.value = sort
         load()
     }
 
@@ -277,7 +292,7 @@ private class TorrentsLoader(
      * torrents fetch.
      */
     fun updateCategory(category: Category) {
-        _queryParams.update { it.copy(category = category) }
+        this.category.value = category
         load()
     }
 
@@ -319,10 +334,11 @@ private class TorrentsLoader(
      * Loads new torrents based on the current query params.
      */
     private suspend fun loadTorrents() {
-        val queryParams = _queryParams.value
-        val torrentsFlow = when (queryParams.sort) {
-            BrowseSort.Latest -> torrentQueryService.getLatestTorrents(queryParams.category)
-            BrowseSort.Top -> torrentQueryService.getTopTorrents(queryParams.category)
+        val browseSort = sort.value
+        val category = category.value
+        val torrentsFlow = when (browseSort) {
+            BrowseSort.Latest -> torrentQueryService.getLatestTorrents(category)
+            BrowseSort.Top -> torrentQueryService.getTopTorrents(category)
         }
 
         torrentsFlow
