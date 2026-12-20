@@ -14,8 +14,8 @@ import androidx.compose.ui.res.painterResource
 import com.prajwalch.torrentsearch.R
 
 @Composable
-fun SearchProviderUnsafeDetailsDialog(
-    onDismissRequest: () -> Unit,
+fun SearchProviderUnsafeReasonDialog(
+    onDismiss: () -> Unit,
     providerName: String,
     url: String,
     unsafeReason: String,
@@ -23,7 +23,7 @@ fun SearchProviderUnsafeDetailsDialog(
 ) {
     AlertDialog(
         modifier = modifier,
-        onDismissRequest = onDismissRequest,
+        onDismissRequest = onDismiss,
         confirmButton = {},
         icon = {
             Icon(

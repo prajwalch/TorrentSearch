@@ -2,7 +2,6 @@ package com.prajwalch.torrentsearch.providers
 
 import com.prajwalch.torrentsearch.domain.model.Category
 import com.prajwalch.torrentsearch.domain.model.MagnetUri
-import com.prajwalch.torrentsearch.domain.model.SearchProviderSafety
 import com.prajwalch.torrentsearch.domain.model.Torrent
 import com.prajwalch.torrentsearch.domain.model.TorrentDetails
 import com.prajwalch.torrentsearch.network.NetworkClient
@@ -29,7 +28,6 @@ class Sukebei(private val networkClient: NetworkClient) :
     override val name = "Sukebei"
     override val url = "https://sukebei.nyaa.si"
     override val supportedCategories = setOf(Category.Porn)
-    override val safety = SearchProviderSafety.Safe
     override val enabledByDefault = false
 
     private val resultsPageParser = SukebeiResultsPageParser(id, name)

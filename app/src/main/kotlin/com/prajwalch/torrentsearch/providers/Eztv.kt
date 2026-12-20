@@ -2,7 +2,6 @@ package com.prajwalch.torrentsearch.providers
 
 import com.prajwalch.torrentsearch.domain.model.Category
 import com.prajwalch.torrentsearch.domain.model.MagnetUri
-import com.prajwalch.torrentsearch.domain.model.SearchProviderSafety
 import com.prajwalch.torrentsearch.domain.model.Torrent
 import com.prajwalch.torrentsearch.domain.model.TorrentDetails
 import com.prajwalch.torrentsearch.network.NetworkClient
@@ -25,7 +24,6 @@ class Eztv(private val networkClient: NetworkClient) : SearchProvider, TorrentDe
     override val url = "https://eztvx.to"
     override val cloudflareSolverUrl = "$url/home"
     override val supportedCategories = setOf(Category.Series)
-    override val safety = SearchProviderSafety.Safe
     override val isCloudflareProtected = true
     override val enabledByDefault = true
 

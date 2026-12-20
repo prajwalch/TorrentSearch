@@ -2,7 +2,6 @@ package com.prajwalch.torrentsearch.providers
 
 import com.prajwalch.torrentsearch.domain.model.Category
 import com.prajwalch.torrentsearch.domain.model.MagnetUri
-import com.prajwalch.torrentsearch.domain.model.SearchProviderSafety
 import com.prajwalch.torrentsearch.domain.model.Torrent
 import com.prajwalch.torrentsearch.domain.model.TorrentDetails
 import com.prajwalch.torrentsearch.extension.asObject
@@ -34,7 +33,6 @@ class InternetArchive(private val networkClient: NetworkClient) :
         Category.Movies,
         Category.Other,
     )
-    override val safety = SearchProviderSafety.Safe
     override val enabledByDefault = false
 
     private val resultsJsonParser = IAResultsJsonParser(id, name, url)

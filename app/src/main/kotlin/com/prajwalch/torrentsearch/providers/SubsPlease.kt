@@ -4,7 +4,6 @@ import androidx.core.net.toUri
 
 import com.prajwalch.torrentsearch.domain.model.Category
 import com.prajwalch.torrentsearch.domain.model.MagnetUri
-import com.prajwalch.torrentsearch.domain.model.SearchProviderSafety
 import com.prajwalch.torrentsearch.domain.model.Torrent
 import com.prajwalch.torrentsearch.domain.model.TorrentDetails
 import com.prajwalch.torrentsearch.extension.asObject
@@ -36,7 +35,6 @@ class SubsPlease(private val networkClient: NetworkClient) :
     override val name = "SubsPlease"
     override val url = "https://subsplease.org"
     override val supportedCategories = setOf(Category.Anime)
-    override val safety = SearchProviderSafety.Safe
     override val enabledByDefault = false
 
     private val resultsJsonParser = SubsPleaseResultsJsonParser(id, name, url)

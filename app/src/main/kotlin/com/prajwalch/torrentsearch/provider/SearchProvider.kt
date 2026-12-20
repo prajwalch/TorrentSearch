@@ -1,7 +1,6 @@
 package com.prajwalch.torrentsearch.provider
 
 import com.prajwalch.torrentsearch.domain.model.Category
-import com.prajwalch.torrentsearch.domain.model.SearchProviderSafety
 import com.prajwalch.torrentsearch.domain.model.Torrent
 
 /**
@@ -55,18 +54,14 @@ interface SearchProvider {
     val supportedCategories: Set<Category> get() = emptySet()
 
     /**
-     * Safety flag of the provider.
-     *
-     * Providers marked with [SearchProviderSafety.Unsafe] will
-     * automatically be disabled when disabling NSFW mode and a special
-     * badge will be shown on the UI to warn users.
-     */
-    val safety: SearchProviderSafety
-
-    /**
      * Indicates whether the provider is Cloudflare-protected.
      */
     val isCloudflareProtected: Boolean get() = false
+
+    /**
+     * Indicates whether the provider is unsafe to use.
+     */
+    val isUnsafe: Boolean get() = false
 
     /**
      * Indicates whether the provider should be enabled when initializing

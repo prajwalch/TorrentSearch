@@ -27,13 +27,13 @@ data class BuiltinSearchProviderInfo(
      */
     val supportedCategories: Set<Category> = emptySet(),
     /**
-     * Safety flag of the provider.
-     */
-    val safety: SearchProviderSafety,
-    /**
      * Current lock status of the provider.
      */
     val lockStatus: SearchProviderLockStatus,
+    /**
+     * Indicates whether the provider is unsafe to use.
+     */
+    val isUnsafe: Boolean,
     /**
      * Indicates whether the provider is currently enabled.
      */

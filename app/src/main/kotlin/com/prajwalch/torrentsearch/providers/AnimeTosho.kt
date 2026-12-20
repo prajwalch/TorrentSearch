@@ -2,7 +2,6 @@ package com.prajwalch.torrentsearch.providers
 
 import com.prajwalch.torrentsearch.domain.model.Category
 import com.prajwalch.torrentsearch.domain.model.MagnetUri
-import com.prajwalch.torrentsearch.domain.model.SearchProviderSafety
 import com.prajwalch.torrentsearch.domain.model.Torrent
 import com.prajwalch.torrentsearch.domain.model.TorrentDetails
 import com.prajwalch.torrentsearch.network.NetworkClient
@@ -28,7 +27,6 @@ class AnimeTosho(private val networkClient: NetworkClient) :
     override val name = "AnimeTosho"
     override val url = "https://animetosho.org"
     override val supportedCategories = setOf(Category.Anime)
-    override val safety = SearchProviderSafety.Safe
     override val enabledByDefault = true
 
     private val resultsPageParser = AnimeToshoResultsPageParser(id, name)

@@ -1,5 +1,6 @@
 package com.prajwalch.torrentsearch.ui.searchproviders.component
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -79,6 +80,25 @@ fun BuiltinProviderList(
     }
 }
 
+@Composable
+private fun GroupLabel(label: String, itemsCount: Int, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.extraSmall),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+
+        Badge(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh) {
+            Text(itemsCount.toString())
+        }
+    }
+}
+
 private fun LazyListScope.providers(
     items: List<BuiltinSearchProviderInfo>,
     onEnableProvider: (SearchProviderId, Boolean) -> Unit,
@@ -89,13 +109,12 @@ private fun LazyListScope.providers(
         key = { _, provider -> provider.id },
     ) { index, provider ->
         var showUnsafeReason by rememberSaveable { mutableStateOf<Int?>(null) }
-
-        showUnsafeReason?.let { reasonResId ->
-            SearchProviderUnsafeDetailsDialog(
-                onDismissRequest = { showUnsafeReason = null },
+        showUnsafeReason?.let {
+            SearchProviderUnsafeReasonDialog(
+                onDismiss = { showUnsafeReason = null },
                 providerName = provider.name,
                 url = provider.url,
-                unsafeReason = stringResource(reasonResId),
+                unsafeReason = stringResource(it),
             )
         }
 
@@ -116,8 +135,9 @@ private fun LazyListScope.providers(
             name = provider.name,
             url = provider.url,
             supportedCategories = provider.supportedCategories,
-            safety = provider.safety,
             lockStatus = provider.lockStatus,
+            isUnsafe = provider.isUnsafe,
+            onShowUnsafeReason = { showUnsafeReason = provider.unsafeReasonResId() },
             enabled = provider.isEnabled,
             onEnable = { enable -> onEnableProvider(provider.id, enable) },
             onUnlock = {
@@ -126,27 +146,17 @@ private fun LazyListScope.providers(
                     provider.cloudflareSolverUrl ?: provider.url
                 )
             },
-            onShowUnsafeReason = { reasonResId -> showUnsafeReason = reasonResId },
             shapes = ListItemDefaults.segmentedShapes(index, items.size),
         )
     }
 }
 
-@Composable
-private fun GroupLabel(label: String, itemsCount: Int, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.extraSmall),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = label,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium,
-        )
-
-        Badge(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh) {
-            Text(itemsCount.toString())
-        }
+@StringRes
+private fun BuiltinSearchProviderInfo.unsafeReasonResId(): Int? {
+    return when (id) {
+        "limetorrents" -> R.string.limetorrents_unsafe_reason
+        "thepiratebay" -> R.string.tpb_unsafe_reason
+        "therarbag" -> R.string.therarbg_unsafe_reason
+        else -> null
     }
 }

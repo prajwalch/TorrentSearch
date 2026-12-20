@@ -7,7 +7,6 @@ import com.prajwalch.torrentsearch.domain.model.Category
 import com.prajwalch.torrentsearch.domain.model.SearchProviderLockStatus
 import com.prajwalch.torrentsearch.domain.model.TorznabConfig
 import com.prajwalch.torrentsearch.domain.model.TorznabSearchProviderInfo
-import com.prajwalch.torrentsearch.domain.model.isUnsafe
 import com.prajwalch.torrentsearch.network.NetworkClient
 import com.prajwalch.torrentsearch.provider.LatestTorrentsProvider
 import com.prajwalch.torrentsearch.provider.MagnetUriProvider
@@ -250,13 +249,8 @@ class SearchProviderManager(
      */
     suspend fun disableUnsafeProviders() {
         val enabledProviders = getCurrentEnabledProviders()
-        val nsfwCategories = Category.entries.filter { it.isNSFW }
-
         val unsafeProviderIds = enabledProviders
-            .filter { enabledProvider ->
-                nsfwCategories.any { it in enabledProvider.supportedCategories }
-                        || enabledProvider.safety.isUnsafe()
-            }
+            .filter { it.supportedCategories.any { cat -> cat.isNSFW } || it.isUnsafe }
             .map { it.id }
             .toSet()
 
@@ -415,8 +409,8 @@ private fun SearchProvider.toSearchProviderInfo(
     url = this.url,
     cloudflareSolverUrl = this.cloudflareSolverUrl,
     supportedCategories = this.supportedCategories,
-    safety = this.safety,
     lockStatus = lockStatus,
+    isUnsafe = this.isUnsafe,
     isEnabled = isEnabled,
 )
 

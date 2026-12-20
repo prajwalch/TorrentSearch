@@ -1,6 +1,7 @@
 package com.prajwalch.torrentsearch.ui.searchproviders.component
 
 import android.content.res.Configuration
+
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -43,8 +44,6 @@ import androidx.compose.ui.unit.dp
 import com.prajwalch.torrentsearch.R
 import com.prajwalch.torrentsearch.domain.model.Category
 import com.prajwalch.torrentsearch.domain.model.SearchProviderLockStatus
-import com.prajwalch.torrentsearch.domain.model.SearchProviderSafety
-import com.prajwalch.torrentsearch.domain.model.isUnsafe
 import com.prajwalch.torrentsearch.ui.categoryStringResource
 import com.prajwalch.torrentsearch.ui.component.TextUrl
 import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
@@ -55,12 +54,12 @@ fun SearchProviderListItem(
     name: String,
     url: String,
     supportedCategories: Set<Category>,
-    safety: SearchProviderSafety,
     lockStatus: SearchProviderLockStatus,
+    isUnsafe: Boolean,
+    onShowUnsafeReason: () -> Unit,
     enabled: Boolean,
     onEnable: (Boolean) -> Unit,
     onUnlock: () -> Unit,
-    onShowUnsafeReason: (resId: Int) -> Unit,
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
     shapes: ListItemShapes = ListItemDefaults.shapes(),
@@ -89,7 +88,7 @@ fun SearchProviderListItem(
                     categories = supportedCategories,
                     containerColor = colors.containerColor,
                 )
-                if (safety.isUnsafe()) UnsafeBadge()
+                if (isUnsafe) UnsafeBadge()
             }
         },
         trailingContent = {
@@ -97,8 +96,8 @@ fun SearchProviderListItem(
                 horizontalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.extraSmall),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (safety is SearchProviderSafety.Unsafe) {
-                    QuestionMarkButton(onClick = { onShowUnsafeReason(safety.reason) })
+                if (isUnsafe) {
+                    QuestionMarkButton(onClick = onShowUnsafeReason)
                 }
 
                 Crossfade(lockStatus) { targetLockStatus ->
@@ -261,11 +260,11 @@ private fun SearchProviderListItemPreview() {
         name = "ThePirateBay",
         url = "https://thepiratebay.org",
         supportedCategories = Category.entries.toSet(),
-        safety = SearchProviderSafety.Unsafe(R.string.tpb_unsafe_reason),
         lockStatus = SearchProviderLockStatus.Open,
+        isUnsafe = false,
+        onShowUnsafeReason = {},
         enabled = true,
         onEnable = {},
         onUnlock = {},
-        onShowUnsafeReason = {},
     )
 }

@@ -2,7 +2,6 @@ package com.prajwalch.torrentsearch.providers
 
 import com.prajwalch.torrentsearch.domain.model.Category
 import com.prajwalch.torrentsearch.domain.model.MagnetUri
-import com.prajwalch.torrentsearch.domain.model.SearchProviderSafety
 import com.prajwalch.torrentsearch.domain.model.Torrent
 import com.prajwalch.torrentsearch.domain.model.TorrentDetails
 import com.prajwalch.torrentsearch.extension.asObject
@@ -35,7 +34,6 @@ class Yts(private val networkClient: NetworkClient) :
     override val name = "Yts"
     override val url = "https://yts.bz"
     override val supportedCategories = setOf(Category.Movies)
-    override val safety = SearchProviderSafety.Safe
     override val enabledByDefault = true
 
     private val resultsJsonParser = YtsResultsJsonParser(id, name)
