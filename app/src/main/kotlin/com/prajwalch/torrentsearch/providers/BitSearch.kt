@@ -146,8 +146,8 @@ private class BitSearchResultsPageParser(
         )
 
         val size = listItem.selectFirst(SIZE)?.ownText()
-        val seeders = listItem.selectFirst(SEEDERS)?.ownText()
-        val peers = listItem.selectFirst(PEERS)?.ownText()
+        val seeders = listItem.selectFirst(SEEDERS)?.text()
+        val peers = listItem.selectFirst(PEERS)?.text()
         val uploadDate = listItem.selectFirst(UPLOAD_DATE)?.ownText()?.let {
             try {
                 TorrentDateParser.parse(date = it, format = "M/d/yyyy")
@@ -182,8 +182,8 @@ private class BitSearchResultsPageParser(
         private const val SWARM_STATS = "$TORRENT_INFO > div:nth-last-child(1)"
         private const val TORRENT_NAME = "$TORRENT_INFO h3"
         private const val SIZE = "$CATEGORY_AND_METADATA > span:nth-child(2) > span"
-        private const val SEEDERS = "$SWARM_STATS > span:nth-child(1) > span:nth-child(2)"
-        private const val PEERS = "$SWARM_STATS > span:nth-child(2) > span:nth-child(2)"
+        private const val SEEDERS = """$SWARM_STATS [data-swarm-field="seeders"]"""
+        private const val PEERS = """$SWARM_STATS [data-swarm-field="leechers"]"""
         private const val UPLOAD_DATE = "$CATEGORY_AND_METADATA > span:nth-child(3) > span"
         private const val CATEGORY = "$CATEGORY_AND_METADATA > span:nth-child(1) > span"
         private const val MAGNET_LINK = "$DOWNLOAD_LINKS > a:nth-child(2)"
@@ -219,8 +219,8 @@ private object BitSearchDetailsPageParser {
             val magnetUri = html.selectFirst(MAGNET_URI)?.attr("href") ?: return@withContext null
             val infoHash = TorrentUtils.getInfoHashFromMagnetUri(magnetUri)
             val size = html.selectFirst(SIZE)?.ownText()
-            val seeders = html.selectFirst(SEEDERS)?.ownText()?.toUIntOrNull()
-            val peers = html.selectFirst(PEERS)?.ownText()?.toUIntOrNull()
+            val seeders = html.selectFirst(SEEDERS)?.text()?.toUIntOrNull()
+            val peers = html.selectFirst(PEERS)?.text()?.toUIntOrNull()
             val uploadDate = html.selectFirst(UPLOAD_DATE)?.ownText()
                 ?.let { TorrentDateParser.parse(date = it, format = DATE_FORMAT) }
             val lastChecked = html.selectFirst(LAST_CHECKED)?.ownText()
