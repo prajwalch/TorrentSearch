@@ -260,4 +260,28 @@
     <string name="search_providers_state_protection_status_update_failed">Coś poszło nie tak</string>
     <string name="settings_check_providers">Sprawdź dostawców podczas uruchamiania</string>
     <string name="settings_check_providers_summary">Sprawdza dostęp dostawców i powiadamia, czy któryś z nich wymaga odblokowania</string>
+    <string name="search_filter_chip_exact_match">Dokładne dopasowanie</string>
+    <string name="search_filter_chip_upload_date">Data przesłania</string>
+    <string name="search_filter_upload_date_title">Filtruj według daty przesłania</string>
+    <string name="search_filter_upload_date_today">Dzisiaj</string>
+    <string name="search_filter_upload_date_yesterday">Wczoraj</string>
+    <string name="search_filter_upload_date_last_week">W zeszłym tygodniu</string>
+    <string name="search_filter_upload_date_last_month">W zeszłym miesiącu</string>
+    <string name="search_filter_upload_date_last_year">W zeszłym roku</string>
+    <string name="search_filter_upload_date_range_title">Wybierz zakres daty przesłania</string>
+    <string name="search_state_no_exact_matches_title">Brak dokładnych dopasowań</string>
+    <string name="search_button_custom_range">Własny zakres</string>
+    <plurals name="search_button_show_all_results">
+        <item quantity="one">Pokaż %1$d wynik</item>
+        <item quantity="few">Pokaż %1$d wyniki</item>
+        <item quantity="many">Pokaż %1$d wyników</item>
+        <item quantity="other">Show all %1$d results</item>
+    </plurals>
+    <string name="search_results_count_with_hidden_format">%1$d wyników dla \'%2$s\' (%3$s), %4$d ukrytych</string>
+    <string name="search_providers_button_add">Dodaj</string>
+    <string name="search_providers_group_locked">Zablokowane</string>
+    <string name="search_providers_group_ready">Gotowy</string>
+    <string name="search_filter_upload_date_any_time">W dowolnym momencie</string>
+    <string name="search_providers_no_torznab_providers">Brak dostawców Torznab do wyświetlenia</string>
+    <string name="search_providers_tab_builtins">Wbudowane</string>
 </resources>
