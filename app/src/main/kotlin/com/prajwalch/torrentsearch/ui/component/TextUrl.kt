@@ -39,7 +39,7 @@ fun TextUrl(
         Text(
             text = text,
             overflow = TextOverflow.Ellipsis,
-            maxLines = 2,
+            maxLines = 1,
             color = color,
             style = style,
         )

@@ -47,6 +47,7 @@ import com.prajwalch.torrentsearch.domain.model.SearchProviderLockStatus
 import com.prajwalch.torrentsearch.ui.categoryStringResource
 import com.prajwalch.torrentsearch.ui.component.TextUrl
 import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
+import com.prajwalch.torrentsearch.ui.theme.TorrentSearchTheme
 
 @Composable
 fun SearchProviderListItem(
@@ -75,14 +76,13 @@ fun SearchProviderListItem(
         content = {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.extraSmall),
-                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(name)
+                Text(text = name)
                 LockStatusIcon(lockStatus)
             }
         },
         supportingContent = {
-            Column(verticalArrangement = Arrangement.Center) {
+            Column(verticalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.extraSmall)) {
                 HomepageUrl(url)
                 SupportedCategories(
                     categories = supportedCategories,
@@ -117,13 +117,15 @@ private fun LockStatusIcon(lockStatus: SearchProviderLockStatus, modifier: Modif
     Crossfade(modifier = modifier, targetState = lockStatus) { status ->
         when (status) {
             SearchProviderLockStatus.Locked -> Icon(
-                painter = painterResource(R.drawable.ic_shield_lock),
+                modifier = Modifier.size(20.dp),
+                painter = painterResource(R.drawable.ic_lock),
                 contentDescription = null,
                 tint = ExtendedTheme.colorScheme.warning.color,
             )
 
             SearchProviderLockStatus.Unlocked -> Icon(
-                painter = painterResource(R.drawable.ic_shield_checked),
+                modifier = Modifier.size(20.dp),
+                painter = painterResource(R.drawable.ic_lock_open_right),
                 contentDescription = null,
                 tint = ExtendedTheme.colorScheme.success.color,
             )
@@ -177,15 +179,13 @@ private fun SupportedCategories(
             horizontalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.extraSmall),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            categories.forEachIndexed { index, category ->
-                Text(categoryStringResource(category))
-
-                if (index != (categories.size - 1))
-                    Text(
-                        text = "\u2022",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+            categories.forEach { category ->
+                Badge(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ) {
+                    Text(categoryStringResource(category))
+                }
             }
 
             if (showFadeOut) {
@@ -209,15 +209,15 @@ private fun SupportedCategories(
 private fun UnsafeBadge(modifier: Modifier = Modifier) {
     Badge(
         modifier = modifier,
-        containerColor = ExtendedTheme.colorScheme.warning.colorContainer,
-        contentColor = ExtendedTheme.colorScheme.warning.onColorContainer,
+        containerColor = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
     ) {
         Icon(
             modifier = Modifier.size(12.dp),
             painter = painterResource(R.drawable.ic_warning),
             contentDescription = null,
         )
-        Spacer(Modifier.width(ExtendedTheme.spaces.extraSmall))
+        Spacer(Modifier.width(2.dp))
         Text(stringResource(R.string.safety_status_unsafe))
     }
 }
@@ -255,16 +255,18 @@ private fun LockOpenButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
 @Preview
 @Composable
 private fun SearchProviderListItemPreview() {
-    SearchProviderListItem(
-        onClick = {},
-        name = "ThePirateBay",
-        url = "https://thepiratebay.org",
-        supportedCategories = Category.entries.toSet(),
-        lockStatus = SearchProviderLockStatus.Open,
-        isUnsafe = false,
-        onShowUnsafeReason = {},
-        enabled = true,
-        onEnable = {},
-        onUnlock = {},
-    )
+    TorrentSearchTheme(darkTheme = true) {
+        SearchProviderListItem(
+            onClick = {},
+            name = "ThePirateBay",
+            url = "https://thepiratebay.org",
+            supportedCategories = Category.entries.toSet(),
+            lockStatus = SearchProviderLockStatus.Locked,
+            isUnsafe = true,
+            onShowUnsafeReason = {},
+            enabled = true,
+            onEnable = {},
+            onUnlock = {},
+        )
+    }
 }
