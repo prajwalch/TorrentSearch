@@ -26,6 +26,7 @@ import com.prajwalch.torrentsearch.providers.MegaPeer
 import com.prajwalch.torrentsearch.providers.Mikan
 import com.prajwalch.torrentsearch.providers.MyPornClub
 import com.prajwalch.torrentsearch.providers.NekoBT
+import com.prajwalch.torrentsearch.providers.NineSevenD
 import com.prajwalch.torrentsearch.providers.NoNameClub
 import com.prajwalch.torrentsearch.providers.Nyaa
 import com.prajwalch.torrentsearch.providers.OxTorrent
@@ -77,6 +78,7 @@ private fun provideBuiltinSearchProviders(networkClient: NetworkClient): List<Se
         Mikan(networkClient),
         MyPornClub(networkClient),
         NekoBT(networkClient),
+        NineSevenD(networkClient),
         NoNameClub(networkClient),
         Nyaa(networkClient),
         OxTorrent(networkClient),
