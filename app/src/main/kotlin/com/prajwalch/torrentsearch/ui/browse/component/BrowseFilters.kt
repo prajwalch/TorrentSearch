@@ -11,6 +11,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
@@ -233,6 +234,7 @@ private fun BrowseSortDropdownMenu(
                 trailingIcon = {
                     if (it == selectedSort) {
                         Icon(
+                            modifier = Modifier.size(MenuDefaults.TrailingIconSize),
                             painter = painterResource(R.drawable.ic_check),
                             contentDescription = null,
                         )

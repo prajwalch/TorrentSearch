@@ -1,9 +1,11 @@
 package com.prajwalch.torrentsearch.ui.searchproviders.component
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarScrollBehavior
@@ -99,6 +101,7 @@ private fun TopBarOverflowMenu(
         DropdownMenuItem(
             leadingIcon = {
                 Icon(
+                    modifier = Modifier.size(MenuDefaults.LeadingIconSize),
                     painter = painterResource(R.drawable.ic_select_all),
                     contentDescription = stringResource(
                         R.string.search_providers_action_enable_all,
@@ -111,6 +114,7 @@ private fun TopBarOverflowMenu(
         DropdownMenuItem(
             leadingIcon = {
                 Icon(
+                    modifier = Modifier.size(MenuDefaults.LeadingIconSize),
                     painter = painterResource(R.drawable.ic_deselect_all),
                     contentDescription = stringResource(
                         R.string.search_providers_action_disable_all,
@@ -123,6 +127,7 @@ private fun TopBarOverflowMenu(
         DropdownMenuItem(
             leadingIcon = {
                 Icon(
+                    modifier = Modifier.size(MenuDefaults.LeadingIconSize),
                     painter = painterResource(R.drawable.ic_safety_check),
                     contentDescription = stringResource(
                         R.string.search_providers_action_update_protection_status,
@@ -137,6 +142,7 @@ private fun TopBarOverflowMenu(
         DropdownMenuItem(
             leadingIcon = {
                 Icon(
+                    modifier = Modifier.size(MenuDefaults.LeadingIconSize),
                     painter = painterResource(R.drawable.ic_reset_settings),
                     contentDescription = stringResource(R.string.search_providers_action_reset),
                 )

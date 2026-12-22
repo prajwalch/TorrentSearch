@@ -3,6 +3,7 @@ package com.prajwalch.torrentsearch.ui.bookmarks.component
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -158,6 +159,7 @@ private fun TopBarOverflowMenu(
             onClick = actionWithDismiss(onImportBookmarks),
             leadingIcon = {
                 Icon(
+                    modifier = Modifier.size(MenuDefaults.LeadingIconSize),
                     painter = painterResource(R.drawable.ic_download),
                     contentDescription = stringResource(R.string.bookmarks_action_import),
                 )
@@ -168,6 +170,7 @@ private fun TopBarOverflowMenu(
             onClick = actionWithDismiss(onExportBookmarks),
             leadingIcon = {
                 Icon(
+                    modifier = Modifier.size(MenuDefaults.LeadingIconSize),
                     painter = painterResource(R.drawable.ic_upload),
                     contentDescription = stringResource(R.string.bookmarks_action_export),
                 )
@@ -178,6 +181,7 @@ private fun TopBarOverflowMenu(
             onClick = actionWithDismiss(onDeleteAllBookmarks),
             leadingIcon = {
                 Icon(
+                    modifier = Modifier.size(MenuDefaults.LeadingIconSize),
                     painter = painterResource(R.drawable.ic_delete_sweep),
                     contentDescription = stringResource(R.string.bookmarks_action_delete_all),
                 )
@@ -200,6 +204,7 @@ private fun TopBarOverflowMenu(
             onClick = actionWithDismiss(onNavigateToSettings),
             leadingIcon = {
                 Icon(
+                    modifier = Modifier.size(MenuDefaults.LeadingIconSize),
                     painter = painterResource(R.drawable.ic_settings),
                     contentDescription = stringResource(R.string.bookmarks_action_settings),
                 )

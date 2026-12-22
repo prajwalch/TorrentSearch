@@ -1,6 +1,7 @@
 package com.prajwalch.torrentsearch.ui.settings.component
 
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -9,6 +10,7 @@ import androidx.compose.material3.ExposedDropdownMenuBoxScope
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -75,6 +77,7 @@ private fun ExposedDropdownMenuBoxScope.DohProvidersDropdownMenu(
                 trailingIcon = {
                     if (provider == selectedDohProvider) {
                         Icon(
+                            modifier = Modifier.size(MenuDefaults.TrailingIconSize),
                             painter = painterResource(R.drawable.ic_check),
                             contentDescription = null,
                         )

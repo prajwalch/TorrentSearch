@@ -9,6 +9,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -185,6 +186,7 @@ private fun LockDropdownMenu(
                 trailingIcon = {
                     if (it == selectedLock) {
                         Icon(
+                            modifier = Modifier.size(MenuDefaults.TrailingIconSize),
                             painter = painterResource(R.drawable.ic_check),
                             contentDescription = null,
                         )
