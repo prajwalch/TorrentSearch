@@ -29,11 +29,10 @@ fun TorznabProviderList(
         itemsIndexed(items = items, key = { _, provider -> provider.id }) { index, provider ->
             TorznabProviderListItem(
                 modifier = Modifier.animateItem(),
-                onClick = { onEnableProvider(provider.id, !provider.isEnabled) },
                 name = provider.name,
                 url = provider.url,
                 supportedCategories = provider.supportedCategories,
-                enabled = provider.isEnabled,
+                isEnabled = provider.isEnabled,
                 onEnable = { enable -> onEnableProvider(provider.id, enable) },
                 onEditConfig = { onEditConfig(provider.id) },
                 onDelete = { onDeleteConfig(provider.id) },

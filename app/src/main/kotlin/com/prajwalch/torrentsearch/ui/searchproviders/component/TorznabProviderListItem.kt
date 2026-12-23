@@ -36,11 +36,10 @@ import com.prajwalch.torrentsearch.ui.theme.TorrentSearchTheme
 
 @Composable
 fun TorznabProviderListItem(
-    onClick: () -> Unit,
     name: String,
     url: String,
     supportedCategories: Set<Category>,
-    enabled: Boolean,
+    isEnabled: Boolean,
     onEnable: (Boolean) -> Unit,
     onEditConfig: () -> Unit,
     onDelete: () -> Unit,
@@ -54,11 +53,10 @@ fun TorznabProviderListItem(
 
     SegmentedListItem(
         modifier = modifier,
-        onClick = onClick,
-        shapes = shapes,
+        onClick = { onEnable(!isEnabled) },
         content = { Text(name) },
         supportingContent = {
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.extraSmall)) {
                 Text(text = url, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 SupportedCategoryBadgeRow(
                     categories = supportedCategories,
@@ -71,7 +69,7 @@ fun TorznabProviderListItem(
                 horizontalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.extraSmall),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Switch(checked = enabled, onCheckedChange = onEnable)
+                Switch(checked = isEnabled, onCheckedChange = onEnable)
 
                 Box {
                     IconButton(onClick = { showOverflowMenu = true }) {
@@ -89,6 +87,7 @@ fun TorznabProviderListItem(
                 }
             }
         },
+        shapes = shapes,
         colors = colors,
     )
 }
@@ -140,11 +139,10 @@ private fun OverflowMenu(
 private fun TorznabProviderListItemPreview() {
     TorrentSearchTheme(darkTheme = false) {
         TorznabProviderListItem(
-            onClick = {},
             name = "ThePirateBay - Jackett",
             url = "http://192.168.1.1:9117/api/v2.0/indexers/thepiratebay/results/api",
             supportedCategories = Category.entries.toSet(),
-            enabled = true,
+            isEnabled = true,
             onEnable = {},
             onEditConfig = {},
             onDelete = {},

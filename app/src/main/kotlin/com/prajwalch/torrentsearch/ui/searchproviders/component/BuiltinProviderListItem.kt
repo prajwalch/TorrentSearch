@@ -8,10 +8,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
@@ -33,22 +33,20 @@ import androidx.compose.ui.unit.dp
 
 import com.prajwalch.torrentsearch.R
 import com.prajwalch.torrentsearch.domain.model.Category
-import com.prajwalch.torrentsearch.domain.model.SearchProviderLockStatus
 import com.prajwalch.torrentsearch.ui.theme.ExtendedTheme
 import com.prajwalch.torrentsearch.ui.theme.TorrentSearchTheme
 
 @Composable
-fun SearchProviderListItem(
-    onClick: () -> Unit,
+fun BuiltinProviderListItem(
     name: String,
     url: String,
     supportedCategories: Set<Category>,
-    lockStatus: SearchProviderLockStatus,
     isUnsafe: Boolean,
     onShowUnsafeReason: () -> Unit,
-    enabled: Boolean,
-    onEnable: (Boolean) -> Unit,
+    isLocked: Boolean,
     onUnlock: () -> Unit,
+    isEnabled: Boolean,
+    onEnable: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     shapes: ListItemShapes = ListItemDefaults.shapes(),
     colors: ListItemColors = ListItemDefaults.segmentedColors(
@@ -57,33 +55,19 @@ fun SearchProviderListItem(
 ) {
     SegmentedListItem(
         modifier = modifier,
-        shapes = shapes,
-        onClick = onClick,
+        onClick = { if (isLocked) onUnlock() else onEnable(!isEnabled) },
         content = {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.extraSmall),
+                horizontalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.small),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(name)
-                LockStatusIcon(lockStatus)
+                if (isUnsafe) UnsafeBadge(onClick = onShowUnsafeReason)
             }
-        },
-        overlineContent = {
-            val uriHandler = LocalUriHandler.current
-            val simplifiedUrl = remember(url) { url.removePrefix("https://").removePrefix("www.") }
-
-            Text(
-                modifier = Modifier
-                    .clip(MaterialTheme.shapes.medium)
-                    .clickable { uriHandler.openUri(url) },
-                text = simplifiedUrl,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                color = MaterialTheme.colorScheme.primary,
-            )
         },
         supportingContent = {
             Column(verticalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.extraSmall)) {
-                if (isUnsafe) UnsafeBadge()
+                HomepageUrl(url)
                 SupportedCategoryBadgeRow(
                     categories = supportedCategories,
                     overflowIndicatorColor = colors.containerColor,
@@ -91,81 +75,58 @@ fun SearchProviderListItem(
             }
         },
         trailingContent = {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.extraSmall),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (isUnsafe) {
-                    QuestionMarkButton(onClick = onShowUnsafeReason)
-                }
-
-                Crossfade(lockStatus) { targetLockStatus ->
-                    when (targetLockStatus) {
-                        SearchProviderLockStatus.Locked -> LockOpenButton(onClick = onUnlock)
-                        else -> Switch(checked = enabled, onCheckedChange = onEnable)
-                    }
+            Crossfade(isLocked) { locked ->
+                if (locked) {
+                    LockOpenButton(onClick = onUnlock)
+                } else {
+                    Switch(checked = isEnabled, onCheckedChange = onEnable)
                 }
             }
         },
+        shapes = shapes,
         colors = colors,
     )
 }
 
 @Composable
-private fun LockStatusIcon(lockStatus: SearchProviderLockStatus, modifier: Modifier = Modifier) {
-    Crossfade(modifier = modifier, targetState = lockStatus) { status ->
-        when (status) {
-            SearchProviderLockStatus.Locked -> Icon(
-                modifier = Modifier.size(20.dp),
-                painter = painterResource(R.drawable.ic_lock),
-                contentDescription = null,
-                tint = ExtendedTheme.colorScheme.warning.color,
-            )
-
-            SearchProviderLockStatus.Unlocked -> Icon(
-                modifier = Modifier.size(20.dp),
-                painter = painterResource(R.drawable.ic_lock_open_right),
-                contentDescription = null,
-                tint = ExtendedTheme.colorScheme.success.color,
-            )
-
-            else -> {}
-        }
-    }
-}
-
-@Composable
-private fun UnsafeBadge(modifier: Modifier = Modifier) {
+private fun UnsafeBadge(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Badge(
-        modifier = modifier,
+        modifier = modifier
+            .clip(CircleShape)
+            .clickable(onClick = onClick),
         containerColor = MaterialTheme.colorScheme.errorContainer,
         contentColor = MaterialTheme.colorScheme.onErrorContainer,
     ) {
+        Text(stringResource(R.string.safety_status_unsafe))
+        Spacer(Modifier.width(2.dp))
         Icon(
             modifier = Modifier.size(12.dp),
-            painter = painterResource(R.drawable.ic_warning),
+            painter = painterResource(R.drawable.ic_info),
             contentDescription = null,
         )
-        Spacer(Modifier.width(2.dp))
-        Text(stringResource(R.string.safety_status_unsafe))
     }
 }
 
 @Composable
-private fun QuestionMarkButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    FilledTonalIconButton(
-        modifier = modifier,
-        onClick = onClick,
-        colors = IconButtonDefaults.iconButtonColors(
-            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-        ),
+private fun HomepageUrl(url: String, modifier: Modifier = Modifier) {
+    val uriHandler = LocalUriHandler.current
+    val simplifiedUrl = remember(url) { url.removePrefix("https://").removePrefix("www.") }
+
+    Row(
+        modifier = modifier
+            .clip(MaterialTheme.shapes.extraSmall)
+            .clickable { uriHandler.openUri(url) },
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
+        Text(
+            text = simplifiedUrl,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
         Icon(
-            painter = painterResource(R.drawable.ic_question_mark),
+            modifier = Modifier.size(12.dp),
+            painter = painterResource(R.drawable.ic_arrow_outward),
             contentDescription = null,
         )
     }
@@ -183,19 +144,18 @@ private fun LockOpenButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
 
 @Preview
 @Composable
-private fun SearchProviderListItemPreview() {
-    TorrentSearchTheme(darkTheme = false) {
-        SearchProviderListItem(
-            onClick = {},
+private fun BuiltinProviderListItemPreview() {
+    TorrentSearchTheme(darkTheme = true) {
+        BuiltinProviderListItem(
             name = "ThePirateBay",
             url = "https://thepiratebay.org",
             supportedCategories = Category.entries.toSet(),
-            lockStatus = SearchProviderLockStatus.Locked,
             isUnsafe = true,
             onShowUnsafeReason = {},
-            enabled = true,
-            onEnable = {},
+            isLocked = true,
             onUnlock = {},
+            isEnabled = true,
+            onEnable = {},
         )
     }
 }

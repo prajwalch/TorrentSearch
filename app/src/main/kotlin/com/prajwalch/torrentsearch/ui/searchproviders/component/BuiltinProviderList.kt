@@ -118,34 +118,22 @@ private fun LazyListScope.providers(
             )
         }
 
-        val onClickHandler: () -> Unit = {
-            if (provider.lockStatus == SearchProviderLockStatus.Locked) {
-                onUnlockProvider(
-                    provider.id,
-                    provider.cloudflareSolverUrl ?: provider.url,
-                )
-            } else {
-                onEnableProvider(provider.id, !provider.isEnabled)
-            }
-        }
-
-        SearchProviderListItem(
+        BuiltinProviderListItem(
             modifier = Modifier.animateItem(),
-            onClick = onClickHandler,
             name = provider.name,
             url = provider.url,
             supportedCategories = provider.supportedCategories,
-            lockStatus = provider.lockStatus,
             isUnsafe = provider.isUnsafe,
             onShowUnsafeReason = { showUnsafeReason = provider.unsafeReasonResId() },
-            enabled = provider.isEnabled,
-            onEnable = { enable -> onEnableProvider(provider.id, enable) },
+            isLocked = provider.lockStatus == SearchProviderLockStatus.Locked,
             onUnlock = {
                 onUnlockProvider(
                     provider.id,
                     provider.cloudflareSolverUrl ?: provider.url
                 )
             },
+            isEnabled = provider.isEnabled,
+            onEnable = { enable -> onEnableProvider(provider.id, enable) },
             shapes = ListItemDefaults.segmentedShapes(index, items.size),
         )
     }
