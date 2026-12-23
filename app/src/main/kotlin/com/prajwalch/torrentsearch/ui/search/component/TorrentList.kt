@@ -11,12 +11,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -79,7 +78,7 @@ fun TorrentList(
             modifier = Modifier.fillMaxSize(),
             state = lazyListState,
             contentPadding = PaddingValues(ExtendedTheme.spaces.large),
-            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+            verticalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.small),
         ) {
             item {
                 SearchResultsSummary(
@@ -92,11 +91,7 @@ fun TorrentList(
                 )
             }
 
-            itemsIndexed(
-                items = torrents,
-                key = { _, torrent -> torrent.id },
-                contentType = { _, torrent -> torrent.category },
-            ) { index, torrent ->
+            items(items = torrents, key = { it.id }, contentType = { it.category }) { torrent ->
                 val isViewed = remember(viewedTorrentIds) { torrent.id in viewedTorrentIds }
                 val listItemAlpha = if (isViewed) 0.6f else 1f
 
@@ -113,7 +108,6 @@ fun TorrentList(
                     category = torrent.category,
                     providerName = torrent.providerName,
                     isNSFW = torrent.isNSFW,
-                    shapes = ListItemDefaults.segmentedShapes(index, torrents.size),
                 )
             }
         }

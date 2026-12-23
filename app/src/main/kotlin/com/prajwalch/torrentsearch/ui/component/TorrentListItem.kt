@@ -6,13 +6,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -51,13 +51,19 @@ private object TorrentListItemDefaults {
     val MetadataIconSize: Dp = 16.dp
 
     @Composable
-    fun shapes(): ListItemShapes = ListItemDefaults.shapes()
+    fun shapes(): ListItemShapes =
+        ListItemDefaults.shapes(
+            shape = MaterialTheme.shapes.large,
+            selectedShape = MaterialTheme.shapes.large,
+            pressedShape = MaterialTheme.shapes.large,
+            focusedShape = MaterialTheme.shapes.large,
+            hoveredShape = MaterialTheme.shapes.large,
+            draggedShape = MaterialTheme.shapes.large,
+        )
 
     @Composable
     fun colors(): ListItemColors =
-        ListItemDefaults.segmentedColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
-        )
+        ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
 
     @Composable
     fun MetadataIcon(
@@ -88,10 +94,9 @@ fun TorrentListItem(
     shapes: ListItemShapes = TorrentListItemDefaults.shapes(),
     colors: ListItemColors = TorrentListItemDefaults.colors(),
 ) {
-    SegmentedListItem(
+    ListItem(
         modifier = modifier,
         onClick = onClick,
-        shapes = shapes,
         content = {
             Text(
                 text = name,
@@ -130,6 +135,7 @@ fun TorrentListItem(
                 peers = peers,
             )
         },
+        shapes = shapes,
         colors = colors,
     )
 }
@@ -147,10 +153,7 @@ fun TorrentMetadataRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         size?.let {
-            TorrentMetadata(
-                icon = { TorrentListItemDefaults.MetadataIcon(R.drawable.ic_storage) },
-                content = { Text(it) },
-            )
+            TorrentMetadata(content = { Text(it) })
         }
 
         seeders?.let {
@@ -173,7 +176,6 @@ fun TorrentMetadataRow(
             TorrentMetadata(
                 icon = { TorrentListItemDefaults.MetadataIcon(R.drawable.ic_download) },
                 content = { Text(it.toString()) },
-                color = MaterialTheme.colorScheme.error,
             )
         }
     }

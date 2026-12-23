@@ -8,11 +8,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
@@ -46,19 +44,14 @@ fun BookmarkList(
         modifier = modifier,
         state = lazyListState,
         contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+        verticalArrangement = Arrangement.spacedBy(ExtendedTheme.spaces.small),
     ) {
-        itemsIndexed(
-            items = bookmarks,
-            key = { _, bookmark -> bookmark.id },
-            contentType = { _, bookmark -> bookmark.category },
-        ) { index, bookmark ->
+        items(items = bookmarks, key = { it.id }, contentType = { it.category }) { bookmark ->
             BookmarkListItem(
                 modifier = Modifier.animateItem(),
                 bookmark = bookmark,
                 onClick = { onBookmarkClick(bookmark) },
                 onDelete = { onDeleteBookmark(bookmark.id) },
-                shapes = ListItemDefaults.segmentedShapes(index, bookmarks.size),
             )
         }
     }
@@ -69,7 +62,6 @@ private fun BookmarkListItem(
     bookmark: Torrent,
     onClick: () -> Unit,
     onDelete: () -> Unit,
-    shapes: ListItemShapes,
     modifier: Modifier = Modifier,
 ) {
     val swipeToDismissBoxState = rememberSwipeToDismissBoxState()
@@ -100,7 +92,7 @@ private fun BookmarkListItem(
                     .fillMaxSize()
                     .background(
                         color = backgroundContentColor,
-                        shape = shapes.shape,
+                        shape = MaterialTheme.shapes.large,
                     )
                     .wrapContentSize(align = Alignment.CenterEnd)
                     .padding(horizontal = ExtendedTheme.spaces.large),
@@ -128,7 +120,6 @@ private fun BookmarkListItem(
             category = bookmark.category,
             providerName = bookmark.providerName,
             isNSFW = bookmark.isNSFW,
-            shapes = shapes,
         )
     }
 }
