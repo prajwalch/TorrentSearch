@@ -8,6 +8,7 @@ import com.prajwalch.torrentsearch.providers.AnimeTosho
 import com.prajwalch.torrentsearch.providers.AudioBookBay
 import com.prajwalch.torrentsearch.providers.BTDigg
 import com.prajwalch.torrentsearch.providers.BangumiMoe
+import com.prajwalch.torrentsearch.providers.BigFanGroup
 import com.prajwalch.torrentsearch.providers.BitSearch
 import com.prajwalch.torrentsearch.providers.BlueRoms
 import com.prajwalch.torrentsearch.providers.Bt4g
@@ -60,6 +61,7 @@ private fun provideBuiltinSearchProviders(networkClient: NetworkClient): List<Se
         AudioBookBay(networkClient),
         BTDigg(networkClient),
         BangumiMoe(networkClient),
+        BigFanGroup(networkClient),
         BitSearch(networkClient),
         BlueRoms(networkClient),
         Bt4g(networkClient),
