@@ -1,6 +1,7 @@
 package com.prajwalch.torrentsearch.ui.torrentdetails.component
 
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
@@ -11,12 +12,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun ScreenshotImage(url: String, modifier: Modifier = Modifier) {
+fun ScreenshotImage(url: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     NetworkImage(
         modifier = modifier
             .height(180.dp)
             .aspectRatio(16f / 9f, matchHeightConstraintsFirst = true)
             .clip(MaterialTheme.shapes.medium)
+            .clickable(onClick = onClick)
             .border(
                 width = 1.0.dp,
                 color = MaterialTheme.colorScheme.outlineVariant,

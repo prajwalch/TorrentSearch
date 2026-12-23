@@ -5,7 +5,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -588,10 +587,9 @@ private fun ScreenshotsSection(
         ) {
             itemsIndexed(items = screenshotUrls, key = { _, url -> url }) { index, url ->
                 ScreenshotImage(
-                    modifier = Modifier
-                        .clickable { onScreenshotClick(index) }
-                        .animateItem(),
+                    modifier = Modifier.animateItem(),
                     url = url,
+                    onClick = { onScreenshotClick(index) },
                 )
             }
         }
