@@ -12,6 +12,7 @@ import com.prajwalch.torrentsearch.providers.BigFanGroup
 import com.prajwalch.torrentsearch.providers.BitSearch
 import com.prajwalch.torrentsearch.providers.BlueRoms
 import com.prajwalch.torrentsearch.providers.Bt4g
+import com.prajwalch.torrentsearch.providers.Btetree
 import com.prajwalch.torrentsearch.providers.Btsow
 import com.prajwalch.torrentsearch.providers.Dmhy
 import com.prajwalch.torrentsearch.providers.EpubLibre
@@ -65,6 +66,7 @@ private fun provideBuiltinSearchProviders(networkClient: NetworkClient): List<Se
         BitSearch(networkClient),
         BlueRoms(networkClient),
         Bt4g(networkClient),
+        Btetree(networkClient),
         Btsow(networkClient),
         Dmhy(networkClient),
         EpubLibre(networkClient),
