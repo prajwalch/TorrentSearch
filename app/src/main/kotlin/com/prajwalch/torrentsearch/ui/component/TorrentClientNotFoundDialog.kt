@@ -56,6 +56,10 @@ private val torrentClients = listOf(
         name = R.string.torrent_client_torrserve,
         sources = listOf(createFDroidSource("ru.yourok.torrserve")),
     ),
+    TorrentClient(
+        name = R.string.torrent_client_torrent_player,
+        sources = listOf(createFDroidSource("webtor.app")),
+    )
 )
 
 private data class TorrentClient(

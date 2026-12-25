@@ -44,6 +44,7 @@
     <string name="torrent_client_gopeed" translatable="false">Gopeed</string>
     <string name="torrent_client_pikatorrent" translatable="false">PikaTorrent</string>
     <string name="torrent_client_torrserve" translatable="false">TorrServe</string>
+    <string name="torrent_client_torrent_player" translatable="false">Torrent Player</string>
 
     <string name="torrent_action_bookmark_torrent">Bookmark torrent</string>
     <string name="torrent_action_delete_bookmark">Delete bookmark</string>
