@@ -10,6 +10,8 @@ import com.prajwalch.torrentsearch.provider.SearchProvider
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TopTorrentsProvider
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
+import com.prajwalch.torrentsearch.util.CategoryMapper
+import com.prajwalch.torrentsearch.util.CategoryMapping
 import com.prajwalch.torrentsearch.util.TorrentDateParser
 import com.prajwalch.torrentsearch.util.TorrentUtils
 
@@ -45,11 +47,69 @@ class BitSearch(private val networkClient: NetworkClient) :
     )
     override val enabledByDefault = false
 
-    private val resultsPageParser = BitSearchResultsPageParser(id, name)
+    private val categoryMapper = CategoryMapper(
+        listOf(
+            CategoryMapping(id = "4", category = Category.Anime, defaultSearchParam = true),
+            CategoryMapping(id = "Anime", category = Category.Anime),
+            CategoryMapping(id = "Anime/Dub/DualAudio", category = Category.Anime),
+            CategoryMapping(id = "Anime/Raw", category = Category.Anime),
+            CategoryMapping(id = "Anime/Series/Season", category = Category.Anime),
+            CategoryMapping(id = "Anime/Subbed", category = Category.Anime),
+            CategoryMapping(id = "5", category = Category.Apps, defaultSearchParam = true),
+            CategoryMapping(id = "Softwares", category = Category.Apps),
+            CategoryMapping(id = "Softwares/Android", category = Category.Apps),
+            CategoryMapping(id = "Softwares/Mac", category = Category.Apps),
+            CategoryMapping(id = "Softwares/Windows", category = Category.Apps),
+            CategoryMapping(id = "9", category = Category.Books, defaultSearchParam = true),
+            CategoryMapping(id = "AudioBook", category = Category.Books),
+            CategoryMapping(id = "Ebook/Course", category = Category.Books),
+            CategoryMapping(id = "6", category = Category.Games, defaultSearchParam = true),
+            CategoryMapping(id = "Games", category = Category.Games),
+            CategoryMapping(id = "Games/Android", category = Category.Games),
+            CategoryMapping(id = "Games/Linux", category = Category.Games),
+            CategoryMapping(id = "Games/Mac", category = Category.Games),
+            CategoryMapping(id = "Games/Nintendo", category = Category.Games),
+            CategoryMapping(id = "Games/PC", category = Category.Games),
+            CategoryMapping(id = "2", category = Category.Movies, defaultSearchParam = true),
+            CategoryMapping(id = "Movies", category = Category.Movies),
+            CategoryMapping(id = "Movies/4K/UHD", category = Category.Movies),
+            CategoryMapping(id = "Movies/BluRay", category = Category.Movies),
+            CategoryMapping(id = "Movies/Dub/DualAudio", category = Category.Movies),
+            CategoryMapping(id = "Movies/WEB-DL/WebRip", category = Category.Movies),
+            CategoryMapping(id = "7", category = Category.Music, defaultSearchParam = true),
+            CategoryMapping(id = "Music", category = Category.Music),
+            CategoryMapping(id = "Music/Album", category = Category.Music),
+            CategoryMapping(id = "Music/Lossless", category = Category.Music),
+            CategoryMapping(id = "Music/Video", category = Category.Music),
+            CategoryMapping(id = "Music/mp3", category = Category.Music),
+            CategoryMapping(id = "10", category = Category.Porn, defaultSearchParam = true),
+            CategoryMapping(id = "XXX", category = Category.Porn),
+            CategoryMapping(id = "XXX/Games", category = Category.Porn),
+            CategoryMapping(id = "XXX/Video", category = Category.Porn),
+            CategoryMapping(id = "3", category = Category.Series, defaultSearchParam = true),
+            CategoryMapping(id = "TV", category = Category.Series),
+            CategoryMapping(id = "TV/Episode", category = Category.Series),
+            CategoryMapping(id = "TV/SeasonPack", category = Category.Series),
+            CategoryMapping(id = "1", category = Category.Other, defaultSearchParam = true),
+            CategoryMapping(id = "Other", category = Category.Other),
+            CategoryMapping(id = "Other/Android", category = Category.Other),
+            CategoryMapping(id = "Other/Archive", category = Category.Other),
+            CategoryMapping(id = "Other/Audio", category = Category.Other),
+            CategoryMapping(id = "Other/Database", category = Category.Other),
+            CategoryMapping(id = "Other/DiskImage", category = Category.Other),
+            CategoryMapping(id = "Other/Document", category = Category.Other),
+            CategoryMapping(id = "Other/Image", category = Category.Other),
+            CategoryMapping(id = "Other/Program", category = Category.Other),
+            CategoryMapping(id = "Other/SourceCode", category = Category.Other),
+            CategoryMapping(id = "Other/Video", category = Category.Other),
+        )
+    )
+    private val resultsPageParser = BitSearchResultsPageParser(id, name, categoryMapper)
+    private val detailsPageParser = BitSearchDetailsPageParser(categoryMapper)
 
     override suspend fun search(query: String, category: Category): List<Torrent> =
         coroutineScope {
-            val categoryId = getCategoryId(category = category)
+            val categoryId = categoryMapper.mapCategoryToSearchParam(category)
             val searches = (1..5).map { page ->
                 async(Dispatchers.IO) {
                     search(query = query, categoryId = categoryId, page = page)
@@ -59,7 +119,7 @@ class BitSearch(private val networkClient: NetworkClient) :
             searches.awaitAll().flatten()
         }
 
-    private suspend fun search(query: String, categoryId: Int?, page: Int): List<Torrent> {
+    private suspend fun search(query: String, categoryId: String?, page: Int): List<Torrent> {
         val requestUrl = buildString {
             append(url)
             append("/search")
@@ -77,29 +137,16 @@ class BitSearch(private val networkClient: NetworkClient) :
         return resultsPageParser.parse(html = responseHtml, pageUrl = requestUrl)
     }
 
-    private fun getCategoryId(category: Category): Int? = when (category) {
-        Category.All -> null
-        Category.Anime -> 4
-        Category.Apps -> 5
-        Category.Books -> 9
-        Category.Games -> 6
-        Category.Movies -> 2
-        Category.Music -> 7
-        Category.Porn -> 10
-        Category.Series -> 3
-        Category.Other -> 1
-    }
-
     override suspend fun getDetails(detailsPageUrl: String): TorrentDetails? {
         val responseHtml = networkClient.getText(detailsPageUrl)
-        return BitSearchDetailsPageParser.parse(html = responseHtml, pageUrl = detailsPageUrl)
+        return detailsPageParser.parse(html = responseHtml, pageUrl = detailsPageUrl)
     }
 
     override suspend fun getLastestTorrents(category: Category): List<Torrent> {
         val requestUrl = buildString {
             append(url)
             append("/latest")
-            getCategoryId(category)?.let { append("?category=$it") }
+            categoryMapper.mapCategoryToSearchParam(category)?.let { append("?category=$it") }
         }
         val responseHtml = networkClient.getText(requestUrl)
 
@@ -110,7 +157,7 @@ class BitSearch(private val networkClient: NetworkClient) :
         val requestUrl = buildString {
             append(url)
             append("/trending")
-            getCategoryId(category)?.let { append("?category=$it") }
+            categoryMapper.mapCategoryToSearchParam(category)?.let { append("?category=$it") }
         }
         val responseHtml = networkClient.getText(requestUrl)
 
@@ -121,6 +168,7 @@ class BitSearch(private val networkClient: NetworkClient) :
 private class BitSearchResultsPageParser(
     private val providerId: SearchProviderId,
     private val providerName: String,
+    private val categoryMapper: CategoryMapper,
 ) {
     suspend fun parse(html: String, pageUrl: String): List<Torrent> =
         withContext(Dispatchers.Default) {
@@ -153,7 +201,10 @@ private class BitSearchResultsPageParser(
                 TorrentDateParser.tryParseRelative(it)
             }
         }
-        val category = listItem.selectFirst(CATEGORY)?.ownText()?.let(::categoryFromRawString)
+        val category = listItem.selectFirst(CATEGORY)
+            ?.ownText()
+            ?.replace(" ", "")
+            ?.let(categoryMapper::mapIdToCategory)
         val fileDownloadLink = listItem.selectFirst(FILE_DOWNLOAD_LINK)?.attr("abs:href")
         val detailsPageUrl = listItem.selectFirst(DETAILS_PAGE_URL)?.attr("abs:href")
 
@@ -190,24 +241,26 @@ private class BitSearchResultsPageParser(
     }
 }
 
-private object BitSearchDetailsPageParser {
-    private const val NAME =
-        "body > div > main > div > main > div > div.lg\\:col-span-2.space-y-4.sm\\:space-y-6.lg\\:space-y-8 > div.bg-white.rounded-xl.shadow-lg.border.border-gray-200.overflow-hidden > div.bg-gradient-to-r.from-blue-600.to-purple-600.p-3.sm\\:p-4.text-white > div > div.flex.flex-col.sm\\:flex-row.gap-3.sm\\:gap-4 > div.flex-1.min-w-0.text-center.sm\\:text-left > h1"
-    private const val SIZE =
-        "body > div > main > div > main > div > div.lg\\:col-span-2.space-y-4.sm\\:space-y-6.lg\\:space-y-8 > div.bg-white.rounded-xl.shadow-lg.border.border-gray-200.overflow-hidden > div.bg-gradient-to-r.from-blue-600.to-purple-600.p-3.sm\\:p-4.text-white > div > div.grid.grid-cols-2.sm\\:grid-cols-4.gap-2.sm\\:gap-3 > div:nth-child(3) > div.text-lg.sm\\:text-xl.font-bold.text-white"
-    private const val SEEDERS =
-        "body > div > main > div > main > div > div.lg\\:col-span-2.space-y-4.sm\\:space-y-6.lg\\:space-y-8 > div.bg-white.rounded-xl.shadow-lg.border.border-gray-200.overflow-hidden > div.bg-gradient-to-r.from-blue-600.to-purple-600.p-3.sm\\:p-4.text-white > div > div.grid.grid-cols-2.sm\\:grid-cols-4.gap-2.sm\\:gap-3 > div:nth-child(1) > div.text-lg.sm\\:text-xl.font-bold.text-white"
-    private const val PEERS =
-        "body > div > main > div > main > div > div.lg\\:col-span-2.space-y-4.sm\\:space-y-6.lg\\:space-y-8 > div.bg-white.rounded-xl.shadow-lg.border.border-gray-200.overflow-hidden > div.bg-gradient-to-r.from-blue-600.to-purple-600.p-3.sm\\:p-4.text-white > div > div.grid.grid-cols-2.sm\\:grid-cols-4.gap-2.sm\\:gap-3 > div:nth-child(2) > div.text-lg.sm\\:text-xl.font-bold.text-white"
-    private const val UPLOAD_DATE =
-        "body > div > main > div > main > div > div.lg\\:col-span-2.space-y-4.sm\\:space-y-6.lg\\:space-y-8 > div.flex.flex-col.gap-6 > div:nth-child(1) > div.p-6 > div.grid.grid-cols-1.md\\:grid-cols-2.gap-8 > div.space-y-4 > div > div:nth-child(1) > div.text-sm.font-bold.text-gray-900"
-    private const val LAST_CHECKED =
-        "body > div > main > div > main > div > div.lg\\:col-span-2.space-y-4.sm\\:space-y-6.lg\\:space-y-8 > div.flex.flex-col.gap-6 > div:nth-child(1) > div.p-6 > div.grid.grid-cols-1.md\\:grid-cols-2.gap-8 > div.space-y-4 > div > div:nth-child(2) > div.text-sm.font-bold.text-gray-900"
-    private const val CATEGORY =
-        "body > div > main > div > main > div > div.lg\\:col-span-2.space-y-4.sm\\:space-y-6.lg\\:space-y-8 > div.bg-white.rounded-xl.shadow-lg.border.border-gray-200.overflow-hidden > div.bg-gradient-to-r.from-blue-600.to-purple-600.p-3.sm\\:p-4.text-white > div > div.flex.flex-col.sm\\:flex-row.gap-3.sm\\:gap-4 > div.flex-1.min-w-0.text-center.sm\\:text-left > div.flex.flex-wrap.justify-center.sm\\:justify-start.gap-1\\.5.sm\\:gap-2.mb-2.sm\\:mb-3 > span.inline-flex.items-center.px-2.sm\\:px-3.py-1.rounded-full.text-xs.font-semibold.bg-white.bg-opacity-20.text-white.backdrop-blur-sm"
-    private const val MAGNET_URI = """a[href^="magnet:?"]"""
-    private const val FILE_DOWNLOAD_LINK = """a[href^="/download/torrent/"]"""
-    private const val DATE_FORMAT = "M/d/yyyy"
+private class BitSearchDetailsPageParser(private val categoryMapper: CategoryMapper) {
+    private companion object {
+        private const val NAME =
+            "body > div > main > div > main > div > div.lg\\:col-span-2.space-y-4.sm\\:space-y-6.lg\\:space-y-8 > div.bg-white.rounded-xl.shadow-lg.border.border-gray-200.overflow-hidden > div.bg-gradient-to-r.from-blue-600.to-purple-600.p-3.sm\\:p-4.text-white > div > div.flex.flex-col.sm\\:flex-row.gap-3.sm\\:gap-4 > div.flex-1.min-w-0.text-center.sm\\:text-left > h1"
+        private const val SIZE =
+            "body > div > main > div > main > div > div.lg\\:col-span-2.space-y-4.sm\\:space-y-6.lg\\:space-y-8 > div.bg-white.rounded-xl.shadow-lg.border.border-gray-200.overflow-hidden > div.bg-gradient-to-r.from-blue-600.to-purple-600.p-3.sm\\:p-4.text-white > div > div.grid.grid-cols-2.sm\\:grid-cols-4.gap-2.sm\\:gap-3 > div:nth-child(3) > div.text-lg.sm\\:text-xl.font-bold.text-white"
+        private const val SEEDERS =
+            "body > div > main > div > main > div > div.lg\\:col-span-2.space-y-4.sm\\:space-y-6.lg\\:space-y-8 > div.bg-white.rounded-xl.shadow-lg.border.border-gray-200.overflow-hidden > div.bg-gradient-to-r.from-blue-600.to-purple-600.p-3.sm\\:p-4.text-white > div > div.grid.grid-cols-2.sm\\:grid-cols-4.gap-2.sm\\:gap-3 > div:nth-child(1) > div.text-lg.sm\\:text-xl.font-bold.text-white"
+        private const val PEERS =
+            "body > div > main > div > main > div > div.lg\\:col-span-2.space-y-4.sm\\:space-y-6.lg\\:space-y-8 > div.bg-white.rounded-xl.shadow-lg.border.border-gray-200.overflow-hidden > div.bg-gradient-to-r.from-blue-600.to-purple-600.p-3.sm\\:p-4.text-white > div > div.grid.grid-cols-2.sm\\:grid-cols-4.gap-2.sm\\:gap-3 > div:nth-child(2) > div.text-lg.sm\\:text-xl.font-bold.text-white"
+        private const val UPLOAD_DATE =
+            "body > div > main > div > main > div > div.lg\\:col-span-2.space-y-4.sm\\:space-y-6.lg\\:space-y-8 > div.flex.flex-col.gap-6 > div:nth-child(1) > div.p-6 > div.grid.grid-cols-1.md\\:grid-cols-2.gap-8 > div.space-y-4 > div > div:nth-child(1) > div.text-sm.font-bold.text-gray-900"
+        private const val LAST_CHECKED =
+            "body > div > main > div > main > div > div.lg\\:col-span-2.space-y-4.sm\\:space-y-6.lg\\:space-y-8 > div.flex.flex-col.gap-6 > div:nth-child(1) > div.p-6 > div.grid.grid-cols-1.md\\:grid-cols-2.gap-8 > div.space-y-4 > div > div:nth-child(2) > div.text-sm.font-bold.text-gray-900"
+        private const val CATEGORY =
+            "body > div > main > div > main > div > div.lg\\:col-span-2.space-y-4.sm\\:space-y-6.lg\\:space-y-8 > div.bg-white.rounded-xl.shadow-lg.border.border-gray-200.overflow-hidden > div.bg-gradient-to-r.from-blue-600.to-purple-600.p-3.sm\\:p-4.text-white > div > div.flex.flex-col.sm\\:flex-row.gap-3.sm\\:gap-4 > div.flex-1.min-w-0.text-center.sm\\:text-left > div.flex.flex-wrap.justify-center.sm\\:justify-start.gap-1\\.5.sm\\:gap-2.mb-2.sm\\:mb-3 > span.inline-flex.items-center.px-2.sm\\:px-3.py-1.rounded-full.text-xs.font-semibold.bg-white.bg-opacity-20.text-white.backdrop-blur-sm"
+        private const val MAGNET_URI = """a[href^="magnet:?"]"""
+        private const val FILE_DOWNLOAD_LINK = """a[href^="/download/torrent/"]"""
+        private const val DATE_FORMAT = "M/d/yyyy"
+    }
 
     suspend fun parse(html: String, pageUrl: String): TorrentDetails? =
         withContext(Dispatchers.Default) {
@@ -223,7 +276,9 @@ private object BitSearchDetailsPageParser {
                 ?.let { TorrentDateParser.parse(date = it, format = DATE_FORMAT) }
             val lastChecked = html.selectFirst(LAST_CHECKED)?.ownText()
                 ?.let { TorrentDateParser.parse(date = it, format = DATE_FORMAT) }
-            val category = html.selectFirst(CATEGORY)?.ownText()?.let(::categoryFromRawString)
+            val category = html.selectFirst(CATEGORY)
+                ?.ownText()
+                ?.let(categoryMapper::mapIdToCategory)
             val fileDownloadLink = html.selectFirst(FILE_DOWNLOAD_LINK)?.attr("abs:href")
 
             TorrentDetails(
@@ -239,59 +294,4 @@ private object BitSearchDetailsPageParser {
                 fileDownloadLink = fileDownloadLink,
             )
         }
-}
-
-private fun categoryFromRawString(raw: String): Category = when (raw) {
-    "Other",
-    "Other/Audio",
-    "Other/Video",
-    "Other/Image",
-    "Other/Document",
-    "Other/Program",
-    "Other/Android",
-    "Other/DiskImage",
-    "Other/Source Code",
-    "Other/Database",
-    "Other/Archive",
-        -> Category.Other
-
-    "Movies",
-    "Movies/Dub/Dual Audio",
-        -> Category.Movies
-
-    "TV" -> Category.Series
-
-    "Anime",
-    "Anime/Dub/Dual Audio",
-    "Anime/Subbed",
-    "Anime/Raw",
-        -> Category.Anime
-
-    "Softwares",
-    "Softwares/Windows",
-    "Softwares/Mac",
-    "Softwares/Android",
-        -> Category.Apps
-
-    "Games",
-    "Games/PC",
-    "Games/Mac",
-    "Games/Linux",
-    "Games/Android",
-        -> Category.Games
-
-    "Music",
-    "Music/mp3",
-    "Music/Lossless",
-    "Music/Album",
-    "Music/Video",
-        -> Category.Music
-
-    "AudioBook",
-    "Ebook/Course",
-        -> Category.Books
-
-    "XXX" -> Category.Porn
-
-    else -> Category.Other
 }

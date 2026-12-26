@@ -11,6 +11,8 @@ import com.prajwalch.torrentsearch.provider.SearchProvider
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TopTorrentsProvider
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
+import com.prajwalch.torrentsearch.util.CategoryMapper
+import com.prajwalch.torrentsearch.util.CategoryMapping
 import com.prajwalch.torrentsearch.util.TorrentDateParser
 import com.prajwalch.torrentsearch.util.TorrentUtils
 
@@ -42,20 +44,26 @@ class MegaPeer(private val networkClient: NetworkClient) :
     )
     override val enabledByDefault = false
 
-    private val categoryMap = mapOf(
-        Category.All to 0,
-        Category.Apps to 29,
-        Category.Books to 52,
-        Category.Games to 28,
-        Category.Movies to 80,
-        Category.Music to 94,
-        Category.Other to 59,
-        Category.Series to 6,
+    private val categoryMapper = CategoryMapper(
+        listOf(
+            CategoryMapping(id = "29", category = Category.Apps, defaultSearchParam = true),
+            CategoryMapping(id = "52", category = Category.Books, defaultSearchParam = true),
+            CategoryMapping(id = "28", category = Category.Games, defaultSearchParam = true),
+            CategoryMapping(id = "80", category = Category.Movies, defaultSearchParam = true),
+            CategoryMapping(id = "79", category = Category.Movies),
+            CategoryMapping(id = "94", category = Category.Music, defaultSearchParam = true),
+            CategoryMapping(id = "6", category = Category.Series, defaultSearchParam = true),
+            CategoryMapping(id = "5", category = Category.Series),
+            CategoryMapping(id = "21", category = Category.Series),
+            CategoryMapping(id = "55", category = Category.Series),
+            CategoryMapping(id = "59", category = Category.Other, defaultSearchParam = true),
+        )
     )
     private val resultsPageParser = MegaPeerResultsPageParser(id, name)
+    private val detailsPageParser = MegaPeersDetailsPageParser(categoryMapper)
 
     override suspend fun search(query: String, category: Category): List<Torrent> {
-        val categoryId = categoryMap[category] ?: 0
+        val categoryId = categoryMapper.mapCategoryToSearchParam(category) ?: "0"
         val requestUrl =
             "$url/browse.php?search=$query&age=&cat=$categoryId&stype=0&sort=0&ascdesc=0"
         val responseHtml = networkClient.getText(requestUrl)
@@ -65,12 +73,12 @@ class MegaPeer(private val networkClient: NetworkClient) :
 
     override suspend fun getDetails(detailsPageUrl: String): TorrentDetails? {
         val responseHtml = networkClient.getText(detailsPageUrl)
-        return MegaPeersDetailsPageParser.parse(html = responseHtml, pageUrl = detailsPageUrl)
+        return detailsPageParser.parse(html = responseHtml, pageUrl = detailsPageUrl)
     }
 
     override suspend fun getMagnetUri(url: String): String {
         val detailsPageHtml = networkClient.getText(url)
-        return MegaPeersDetailsPageParser.extractMagnetUri(detailsPageHtml)
+        return detailsPageParser.extractMagnetUri(detailsPageHtml)
             ?: error("Failed to retrieve magnet URI from '$url'")
     }
 
@@ -144,18 +152,21 @@ private class MegaPeerResultsPageParser(
     }
 }
 
-private object MegaPeersDetailsPageParser {
-    private const val TORRENT_NAME = "h1"
-    private const val SIZE = "td:containsOwn(Размер)"
-    private const val SEEDERS = "td:containsOwn(Раздают)"
-    private const val PEERS = "td:containsOwn(Качают)"
-    private const val CATEGORY = "td:containsOwn(Категория)"
-    private const val MAGNET_URI = """a[href^="magnet:?xt="]"""
-    private const val FILE_DOWNLOAD_LINK = """a[href^="/download/"]"""
-    private const val DESCRIPTION = "table#details > tbody > tr:nth-child(1) > td:nth-child(2)"
-    private const val POSTER_URL = "table#details > tbody > tr:nth-child(1) > td:nth-child(2) > img"
-    //    private const val UPLOAD_DATE = "td:containsOwn(Добавлен)"
-    //    private const val LAST_CHECKED = "td:containsOwn(Сид был)"
+private class MegaPeersDetailsPageParser(private val categoryMapper: CategoryMapper) {
+    private companion object {
+        private const val TORRENT_NAME = "h1"
+        private const val SIZE = "td:containsOwn(Размер)"
+        private const val SEEDERS = "td:containsOwn(Раздают)"
+        private const val PEERS = "td:containsOwn(Качают)"
+        private const val CATEGORY = "td:containsOwn(Категория)"
+        private const val MAGNET_URI = """a[href^="magnet:?xt="]"""
+        private const val FILE_DOWNLOAD_LINK = """a[href^="/download/"]"""
+        private const val DESCRIPTION = "table#details > tbody > tr:nth-child(1) > td:nth-child(2)"
+        private const val POSTER_URL =
+            "table#details > tbody > tr:nth-child(1) > td:nth-child(2) > img"
+        //    private const val UPLOAD_DATE = "td:containsOwn(Добавлен)"
+        //    private const val LAST_CHECKED = "td:containsOwn(Сид был)"
+    }
 
     suspend fun parse(html: String, pageUrl: String): TorrentDetails? =
         withContext(Dispatchers.Default) {
@@ -179,7 +190,7 @@ private object MegaPeersDetailsPageParser {
                 ?.selectFirst("a")
                 ?.attr("href")
                 ?.removePrefix("/cat/")
-                ?.let(::getCategoryFromId)
+                ?.let(categoryMapper::mapIdToCategory)
             /*
             Date parsing doesn't work with Russian months.
             val uploadDate = html.selectFirst(UPLOAD_DATE)
@@ -232,16 +243,6 @@ private object MegaPeersDetailsPageParser {
             ?.nextElementSibling()
             ?.select("img.lazy-screenshot")
             ?.mapNotNull { it.attr("data-src").takeIf { url -> url.isNotBlank() } }
-    }
-
-    private fun getCategoryFromId(id: String): Category = when (id) {
-        "80", "79" -> Category.Movies
-        "5", "6", "55", "21" -> Category.Series
-        "94" -> Category.Music
-        "28" -> Category.Games
-        "29" -> Category.Apps
-        "52" -> Category.Books
-        else -> Category.Other
     }
 
     suspend fun extractMagnetUri(detailsPageHtml: String): String? =

@@ -10,6 +10,8 @@ import com.prajwalch.torrentsearch.provider.SearchProvider
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TopTorrentsProvider
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
+import com.prajwalch.torrentsearch.util.CategoryMapper
+import com.prajwalch.torrentsearch.util.CategoryMapping
 import com.prajwalch.torrentsearch.util.TorrentDateParser
 import com.prajwalch.torrentsearch.util.TorrentUtils
 
@@ -45,10 +47,29 @@ class LimeTorrents(private val networkClient: NetworkClient) :
     override val isUnsafe = true
     override val enabledByDefault = false
 
-    private val resultsPageParser = LimeTorrentsResultsPageParser(id, name)
+    private val categoryMapper = CategoryMapper(
+        listOf(
+            CategoryMapping(id = "anime", category = Category.Anime, defaultSearchParam = true),
+            CategoryMapping(
+                id = "applications",
+                category = Category.Apps,
+                defaultSearchParam = true,
+            ),
+            CategoryMapping(id = "App", category = Category.Apps),
+            CategoryMapping(id = "E-book", category = Category.Books),
+            CategoryMapping(id = "games", category = Category.Games, defaultSearchParam = true),
+            CategoryMapping(id = "movies", category = Category.Movies, defaultSearchParam = true),
+            CategoryMapping(id = "Movie", category = Category.Movies),
+            CategoryMapping(id = "music", category = Category.Music, defaultSearchParam = true),
+            CategoryMapping(id = "tv", category = Category.Series, defaultSearchParam = true),
+            CategoryMapping(id = "other", category = Category.Other, defaultSearchParam = true),
+        )
+    )
+    private val resultsPageParser = LimeTorrentsResultsPageParser(id, name, categoryMapper)
+    private val detailsPageParser = LimeTorrentsDetailsPageParser(categoryMapper)
 
     override suspend fun search(query: String, category: Category): List<Torrent> {
-        val categoryString = getCategorySearchString(category)
+        val categoryString = categoryMapper.mapCategoryToSearchParam(category) ?: "all"
         val requestUrl = "$url/search/$categoryString/$query/date/1/"
 
         val responseHtml = networkClient.getText(url = requestUrl)
@@ -57,7 +78,7 @@ class LimeTorrents(private val networkClient: NetworkClient) :
 
     override suspend fun getDetails(detailsPageUrl: String): TorrentDetails? {
         val responseHtml = networkClient.getText(detailsPageUrl)
-        return LimeTorrentsDetailsPageParser.parse(responseHtml)
+        return detailsPageParser.parse(responseHtml)
     }
 
     override suspend fun getLastestTorrents(category: Category): List<Torrent> {
@@ -88,18 +109,6 @@ class LimeTorrents(private val networkClient: NetworkClient) :
         )
     }
 
-    /** Returns the category string used by it. */
-    private fun getCategorySearchString(category: Category): String = when (category) {
-        Category.All, Category.Books, Category.Porn -> "all"
-        Category.Anime -> "anime"
-        Category.Apps -> "applications"
-        Category.Games -> "games"
-        Category.Movies -> "movies"
-        Category.Music -> "music"
-        Category.Series -> "tv"
-        Category.Other -> "other"
-    }
-
     private fun getCategoryBrowseString(category: Category): String = when (category) {
         Category.All -> throw IllegalStateException()
         Category.Anime -> "Anime"
@@ -117,6 +126,7 @@ class LimeTorrents(private val networkClient: NetworkClient) :
 private class LimeTorrentsResultsPageParser(
     private val providerId: SearchProviderId,
     private val providerName: String,
+    private val categoryMapper: CategoryMapper,
 ) {
     suspend fun parse(
         html: String,
@@ -148,7 +158,7 @@ private class LimeTorrentsResultsPageParser(
             ?.let(::parseDateAndCategory)
             ?: Pair(null, null)
         val uploadDate = rawUploadDate?.let(TorrentDateParser::tryParseRelative)
-        val category = rawCategory?.let(::categoryFromRawString) ?: searchCategory
+        val category = rawCategory?.let(categoryMapper::mapIdToCategory) ?: searchCategory
         val detailsPageUrl = listItem.selectFirst(DETAILS_PAGE_URL)?.attr("abs:href")
 
         return Torrent(
@@ -186,19 +196,21 @@ private class LimeTorrentsResultsPageParser(
     }
 }
 
-private object LimeTorrentsDetailsPageParser {
-    private const val INFO_HASH =
-        "#content > div:nth-child(6) > div:nth-child(1) > div > table > tbody > tr:nth-child(1) > td:nth-child(2)"
-    private const val NAME = "#content > h1"
-    private const val SIZE =
-        "#content > div:nth-child(6) > div:nth-child(1) > div > table > tbody > tr:nth-child(3) > td:nth-child(2)"
-    private const val SEEDERS = "#content > span.greenish"
-    private const val PEERS = "#content > span.reddish"
-    private const val UPLOAD_DATE_AND_CATEGORY =
-        "#content > div:nth-child(6) > div:nth-child(1) > div > table > tbody > tr:nth-child(2) > td:nth-child(2)"
-    private const val MAGNET_URI = """a[href^="magnet:?"]"""
-    private const val FILE_DOWNLOAD_LINK =
-        "#content > div:nth-child(6) > div:nth-child(1) > div > div:nth-child(7) > div > a"
+private class LimeTorrentsDetailsPageParser(private val categoryMapper: CategoryMapper) {
+    private companion object {
+        private const val INFO_HASH =
+            "#content > div:nth-child(6) > div:nth-child(1) > div > table > tbody > tr:nth-child(1) > td:nth-child(2)"
+        private const val NAME = "#content > h1"
+        private const val SIZE =
+            "#content > div:nth-child(6) > div:nth-child(1) > div > table > tbody > tr:nth-child(3) > td:nth-child(2)"
+        private const val SEEDERS = "#content > span.greenish"
+        private const val PEERS = "#content > span.reddish"
+        private const val UPLOAD_DATE_AND_CATEGORY =
+            "#content > div:nth-child(6) > div:nth-child(1) > div > table > tbody > tr:nth-child(2) > td:nth-child(2)"
+        private const val MAGNET_URI = """a[href^="magnet:?"]"""
+        private const val FILE_DOWNLOAD_LINK =
+            "#content > div:nth-child(6) > div:nth-child(1) > div > div:nth-child(7) > div > a"
+    }
 
     suspend fun parse(html: String): TorrentDetails? = withContext(Dispatchers.Default) {
         val html = Jsoup.parse(html)
@@ -223,7 +235,7 @@ private object LimeTorrentsDetailsPageParser {
             ?.split("in", limit = 2)
             ?: listOf(null, null)
         val uploadDate = rawUploadDate?.trim()?.let(TorrentDateParser::tryParseRelative)
-        val category = rawCategory?.removeSuffix(".")?.let(::categoryFromRawString)
+        val category = rawCategory?.removeSuffix(".")?.let(categoryMapper::mapIdToCategory)
         val fileDownloadLink = html.selectFirst(FILE_DOWNLOAD_LINK)?.attr("href")
 
         TorrentDetails(
@@ -238,15 +250,4 @@ private object LimeTorrentsDetailsPageParser {
             fileDownloadLink = fileDownloadLink,
         )
     }
-}
-
-private fun categoryFromRawString(raw: String): Category = when (raw) {
-    "TV" -> Category.Series
-    "Movie" -> Category.Movies
-    "Music" -> Category.Music
-    "App" -> Category.Apps
-    "E-book" -> Category.Books
-    "Anime" -> Category.Anime
-    "Games" -> Category.Games
-    else -> Category.Other
 }

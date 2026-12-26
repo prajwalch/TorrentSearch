@@ -10,6 +10,8 @@ import com.prajwalch.torrentsearch.provider.SearchProvider
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TopTorrentsProvider
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
+import com.prajwalch.torrentsearch.util.CategoryMapper
+import com.prajwalch.torrentsearch.util.CategoryMapping
 import com.prajwalch.torrentsearch.util.FileSizeUtils
 import com.prajwalch.torrentsearch.util.TorrentDateParser
 import com.prajwalch.torrentsearch.util.TorrentUtils
@@ -50,18 +52,29 @@ class TorrentDatabase(private val networkClient: NetworkClient) :
         Category.Porn to "porn",
         Category.Series to "tv",
     )
-
-    private val resultsPageParser = TdResultsPageParser(id, name)
+    private val categoryMapper = CategoryMapper(
+        listOf(
+            CategoryMapping(id = "software", category = Category.Apps, defaultSearchParam = true),
+            CategoryMapping(id = "e-books", category = Category.Books, defaultSearchParam = true),
+            CategoryMapping(id = "ebooks", category = Category.Books),
+            CategoryMapping(id = "audiobooks", category = Category.Books),
+            CategoryMapping(id = "games", category = Category.Games, defaultSearchParam = true),
+            CategoryMapping(id = "movies", category = Category.Movies, defaultSearchParam = true),
+            CategoryMapping(id = "music", category = Category.Music, defaultSearchParam = true),
+            CategoryMapping(id = "porn", category = Category.Porn, defaultSearchParam = true),
+            CategoryMapping(id = "xxx", category = Category.Porn),
+            CategoryMapping(id = "tv", category = Category.Series, defaultSearchParam = true),
+        )
+    )
+    private val resultsPageParser = TdResultsPageParser(id, name, categoryMapper)
+    private val detailsPageParser = TdDetailsPageParser(categoryMapper)
 
     override suspend fun search(query: String, category: Category): List<Torrent> {
         val requestUrl = buildString {
             append(url)
             append("/search")
             append("?q=$query")
-
-            categoryMap[category]?.let {
-                append("&category=$it")
-            }
+            categoryMapper.mapCategoryToSearchParam(category)?.let { append("&category=$it") }
         }
 
         val responseHtml = networkClient.getText(url = requestUrl)
@@ -70,7 +83,7 @@ class TorrentDatabase(private val networkClient: NetworkClient) :
 
     override suspend fun getDetails(detailsPageUrl: String): TorrentDetails? {
         val responseHtml = networkClient.getText(detailsPageUrl)
-        return TdDetailsPageParser.parse(responseHtml)
+        return detailsPageParser.parse(responseHtml)
     }
 
     override suspend fun getLastestTorrents(category: Category): List<Torrent> {
@@ -79,7 +92,7 @@ class TorrentDatabase(private val networkClient: NetworkClient) :
             append("/newest")
 
             if (category != Category.All) {
-                categoryMap[category]
+                categoryMapper.mapCategoryToSearchParam(category)
                     ?.let { if (category == Category.Books) it.replace("-", "") else it }
                     ?.let { append("_$it") }
             }
@@ -92,9 +105,9 @@ class TorrentDatabase(private val networkClient: NetworkClient) :
     override suspend fun getTopTorrents(category: Category): List<Torrent> {
         if (category == Category.All) return getLastestTorrents()
 
-        val categoryString = categoryMap[category]?.let {
-            if (category == Category.Books) it.replace("-", "") else it
-        } ?: return emptyList()
+        val categoryString = categoryMapper.mapCategoryToSearchParam(category)
+            ?.let { if (category == Category.Books) it.replace("-", "") else it }
+            ?: return emptyList()
 
         val requestUrl = "$url/top_seeded_$categoryString"
         val responseHtml = networkClient.getText(requestUrl)
@@ -106,6 +119,7 @@ class TorrentDatabase(private val networkClient: NetworkClient) :
 private class TdResultsPageParser(
     private val providerId: SearchProviderId,
     private val providerName: String,
+    private val categoryMapper: CategoryMapper,
 ) {
     suspend fun parse(html: String, pageUrl: String): List<Torrent> =
         withContext(Dispatchers.Default) {
@@ -126,7 +140,10 @@ private class TdResultsPageParser(
         val descriptionPageUrl = listItem.selectFirst(DESCRIPTION_PAGE_URL)
             ?.attr("abs:href")
             ?.takeIf { it.isNotBlank() }
-        val category = listItem.selectFirst(CATEGORY)?.ownText()?.let(::categoryFromRawString)
+        val category = listItem.selectFirst(CATEGORY)
+            ?.ownText()
+            ?.takeWhile { it != '_' }
+            ?.let(categoryMapper::mapIdToCategory)
         val size = listItem.selectFirst(SIZE)?.ownText()
         val uploadDate = listItem.selectFirst(UPLOAD_DATE)
             ?.ownText()
@@ -167,17 +184,19 @@ private class TdResultsPageParser(
     }
 }
 
-private object TdDetailsPageParser {
-    private const val TORRENT_NAME = "article.torrent-detail-card > header > h1"
-    private const val SIZE = "div.detail-stat-grid > div:nth-child(1) > strong"
-    private const val SEEDERS = "div.detail-stat-grid > div:nth-child(2) > strong"
-    private const val PEERS = "div.detail-stat-grid > div:nth-child(3) > strong"
-    private const val UPLOAD_DATE = "dl.detail-metadata > div:nth-child(1) > dd"
-    private const val CATEGORY = "span.category-bubble"
-    private const val UPLOADER = "div.detail-uploader > a"
-    private const val LAST_CHECKED = "dl.detail-metadata > div:nth-child(2) > dd"
-    private const val DESCRIPTION = "div.torrent-info-content"
-    private const val MAGNET_URI = "#downloadMagnetBtn"
+private class TdDetailsPageParser(private val categoryMapper: CategoryMapper) {
+    private companion object {
+        private const val TORRENT_NAME = "article.torrent-detail-card > header > h1"
+        private const val SIZE = "div.detail-stat-grid > div:nth-child(1) > strong"
+        private const val SEEDERS = "div.detail-stat-grid > div:nth-child(2) > strong"
+        private const val PEERS = "div.detail-stat-grid > div:nth-child(3) > strong"
+        private const val UPLOAD_DATE = "dl.detail-metadata > div:nth-child(1) > dd"
+        private const val CATEGORY = "span.category-bubble"
+        private const val UPLOADER = "div.detail-uploader > a"
+        private const val LAST_CHECKED = "dl.detail-metadata > div:nth-child(2) > dd"
+        private const val DESCRIPTION = "div.torrent-info-content"
+        private const val MAGNET_URI = "#downloadMagnetBtn"
+    }
 
     suspend fun parse(html: String): TorrentDetails? = withContext(Dispatchers.Default) {
         val dom = Jsoup.parse(html)
@@ -201,7 +220,8 @@ private object TdDetailsPageParser {
             ?.getOrNull()
         val category = dom.selectFirst(CATEGORY)
             ?.attr("data-category")
-            ?.let(::categoryFromRawString)
+            ?.takeWhile { it != '_' }
+            ?.let(categoryMapper::mapIdToCategory)
         val uploader = dom.selectFirst(UPLOADER)?.ownText()
         val lastChecked = dom.selectFirst(LAST_CHECKED)
             ?.ownText()
@@ -226,23 +246,5 @@ private object TdDetailsPageParser {
             magnetUri = magnetUri,
             description = description,
         )
-    }
-}
-
-private fun categoryFromRawString(raw: String) = when (raw.lowercase()) {
-    "software" -> Category.Apps
-    "e-books", "ebooks", "audiobooks" -> Category.Books
-    "games" -> Category.Games
-    "movies" -> Category.Movies
-    "music" -> Category.Music
-    "porn", "xxx" -> Category.Porn
-    "tv" -> Category.Series
-    else -> when {
-        raw.startsWith("games") -> Category.Games
-        raw.startsWith("movies") -> Category.Movies
-        raw.startsWith("music") -> Category.Music
-        raw.startsWith("software") -> Category.Apps
-        raw.startsWith("tv") -> Category.Series
-        else -> Category.Other
     }
 }

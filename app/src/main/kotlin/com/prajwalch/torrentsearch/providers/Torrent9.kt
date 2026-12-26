@@ -11,6 +11,8 @@ import com.prajwalch.torrentsearch.provider.SearchProvider
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TopTorrentsProvider
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
+import com.prajwalch.torrentsearch.util.CategoryMapper
+import com.prajwalch.torrentsearch.util.CategoryMapping
 import com.prajwalch.torrentsearch.util.FileSizeUtils
 import com.prajwalch.torrentsearch.util.TorrentDateParser
 import com.prajwalch.torrentsearch.util.TorrentUtils
@@ -40,21 +42,25 @@ class Torrent9(private val networkClient: NetworkClient) :
     )
     override val enabledByDefault = false
 
-    private val categoryMap = mapOf(
-        Category.Apps to "logiciels",
-        Category.Books to "ebook",
-        Category.Games to "jeux-pc",
-        Category.Movies to "films",
-        Category.Music to "musique",
-        Category.Series to "series",
+    private val categoryMapper = CategoryMapper(
+        listOf(
+            CategoryMapping(id = "logiciels", category = Category.Apps, defaultSearchParam = true),
+            CategoryMapping(id = "ebook", category = Category.Books, defaultSearchParam = true),
+            CategoryMapping(id = "jeux-pc", category = Category.Games, defaultSearchParam = true),
+            CategoryMapping(id = "jeux-consoles", category = Category.Games),
+            CategoryMapping(id = "films", category = Category.Movies, defaultSearchParam = true),
+            CategoryMapping(id = "musique", category = Category.Music, defaultSearchParam = true),
+            CategoryMapping(id = "series", category = Category.Series, defaultSearchParam = true),
+        )
     )
-    private val resultsPageParser = Torrent9ResultsPageParser(id, name)
+    private val resultsPageParser = Torrent9ResultsPageParser(id, name, categoryMapper)
+    private val detailsPageParser = Torrent9DetailsPageParser(categoryMapper)
 
     override suspend fun search(query: String, category: Category): List<Torrent> {
         val requestUrl = buildString {
             append(url)
             append("/search_torrent")
-            categoryMap[category]?.let { append("/$it") }
+            categoryMapper.mapCategoryToSearchParam(category)?.let { append("/$it") }
             append("/$query.html")
         }
         val responseHtml = networkClient.getText(requestUrl)
@@ -64,11 +70,11 @@ class Torrent9(private val networkClient: NetworkClient) :
 
     override suspend fun getDetails(detailsPageUrl: String): TorrentDetails? {
         val responseHtml = networkClient.getText(detailsPageUrl)
-        return Torrent9DetailsPageParser.parse(html = responseHtml, pageUrl = detailsPageUrl)
+        return detailsPageParser.parse(html = responseHtml, pageUrl = detailsPageUrl)
     }
 
     override suspend fun getLastestTorrents(category: Category): List<Torrent> {
-        val categorySlug = categoryMap[category] ?: return emptyList()
+        val categorySlug = categoryMapper.mapCategoryToSearchParam(category) ?: return emptyList()
         val requestUrl = "$url/torrents_$categorySlug.html"
         val responseHtml = networkClient.getText(requestUrl)
 
@@ -84,7 +90,7 @@ class Torrent9(private val networkClient: NetworkClient) :
 
     override suspend fun getMagnetUri(url: String): String {
         val detailsPageHtml = networkClient.getText(url)
-        return Torrent9DetailsPageParser.extractMagnetUri(detailsPageHtml)
+        return detailsPageParser.extractMagnetUri(detailsPageHtml)
             ?: error("Failed to retrieve magnet URI from '$url'")
     }
 }
@@ -92,6 +98,7 @@ class Torrent9(private val networkClient: NetworkClient) :
 private class Torrent9ResultsPageParser(
     private val providerId: SearchProviderId,
     private val providerName: String,
+    private val categoryMapper: CategoryMapper,
 ) {
     suspend fun parse(html: String, pageUrl: String): List<Torrent> =
         withContext(Dispatchers.Default) {
@@ -116,7 +123,8 @@ private class Torrent9ResultsPageParser(
         val category = listItem.selectFirst(CATEGORY)
             ?.removeClass("fa")
             ?.className()
-            ?.let(::categoryFromIconName)
+            ?.let(::categoryIconNameToId)
+            ?.let(categoryMapper::mapIdToCategory)
 
         return Torrent(
             id = torrentId,
@@ -131,16 +139,16 @@ private class Torrent9ResultsPageParser(
         )
     }
 
-    private fun categoryFromIconName(iconName: String) =
-        when (iconName) {
-            "fa-desktop" -> Category.Series
-            "fa-video-camera" -> Category.Movies
-            "fa-music" -> Category.Music
-            "fa-book" -> Category.Books
-            "fa-laptop" -> Category.Apps
-            "fa-gamepad" -> Category.Games
-            else -> Category.Other
-        }
+    private fun categoryIconNameToId(iconName: String): String? = when (iconName) {
+        "fa-desktop" -> "series"
+        "fa-video-camera" -> "films"
+        "fa-music" -> "musique"
+        "fa-book" -> "ebook"
+        "fa-laptop" -> "logiciels"
+        "fa-gamepad" -> "jeux-pc"
+        "fa-tv" -> "series"
+        else -> null
+    }
 
     private companion object {
         private const val LIST_ITEM = "table > tbody > tr"
@@ -154,16 +162,18 @@ private class Torrent9ResultsPageParser(
     }
 }
 
-private object Torrent9DetailsPageParser {
-    private const val TORRENT_NAME = "div.movie-section h1"
-    private const val SIZE = "strong:containsOwn(Poids du torrent)"
-    private const val SEEDERS = """li[style="color:green"]"""
-    private const val PEERS = """li[style="color:red"]"""
-    private const val UPLOAD_DATE = "strong:containsOwn(Date d\\'ajout)"
-    private const val CATEGORY = "strong:containsOwn(Catégories)"
-    private const val MAGNET_URL = """a[href^="magnet:?"]"""
-    private const val DESCRIPTION = "p.description_torrent"
-    private const val POSTER_URL = "div.movie-img > img"
+private class Torrent9DetailsPageParser(private val categoryMapper: CategoryMapper) {
+    private companion object {
+        private const val TORRENT_NAME = "div.movie-section h1"
+        private const val SIZE = "strong:containsOwn(Poids du torrent)"
+        private const val SEEDERS = """li[style="color:green"]"""
+        private const val PEERS = """li[style="color:red"]"""
+        private const val UPLOAD_DATE = "strong:containsOwn(Date d\\'ajout)"
+        private const val CATEGORY = "strong:containsOwn(Catégories)"
+        private const val MAGNET_URL = """a[href^="magnet:?"]"""
+        private const val DESCRIPTION = "p.description_torrent"
+        private const val POSTER_URL = "div.movie-img > img"
+    }
 
     suspend fun parse(html: String, pageUrl: String): TorrentDetails? =
         withContext(Dispatchers.Default) {
@@ -195,7 +205,7 @@ private object Torrent9DetailsPageParser {
                 ?.attr("href")
                 ?.removePrefix("/torrents_")
                 ?.removeSuffix(".html")
-                ?.let(::getCategoryFromRaw)
+                ?.let(categoryMapper::mapIdToCategory)
             val description = html.selectFirst(DESCRIPTION)?.html()
             val posterUrl = html.selectFirst(POSTER_URL)?.attr("abs:src")
 
@@ -212,17 +222,6 @@ private object Torrent9DetailsPageParser {
                 posterUrl = posterUrl,
             )
         }
-
-    private fun getCategoryFromRaw(raw: String) = when (raw) {
-        "ebook" -> Category.Books
-        "films" -> Category.Movies
-        "jeux-consoles" -> Category.Games
-        "jeux-pc" -> Category.Games
-        "logiciels" -> Category.Apps
-        "musique" -> Category.Music
-        "series" -> Category.Series
-        else -> Category.Other
-    }
 
     suspend fun extractMagnetUri(detailsPageHtml: String): String? =
         withContext(Dispatchers.Default) {

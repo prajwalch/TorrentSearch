@@ -11,6 +11,8 @@ import com.prajwalch.torrentsearch.provider.SearchProvider
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TopTorrentsProvider
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
+import com.prajwalch.torrentsearch.util.CategoryMapper
+import com.prajwalch.torrentsearch.util.CategoryMapping
 import com.prajwalch.torrentsearch.util.FileSizeUtils
 import com.prajwalch.torrentsearch.util.TorrentDateParser
 import com.prajwalch.torrentsearch.util.TorrentUtils
@@ -44,7 +46,21 @@ class TheRarBg(private val networkClient: NetworkClient) :
     override val isUnsafe = true
     override val enabledByDefault = false
 
-    private val resultsPageParser = TheRarBgResultsPageParser(id, name)
+    private val categoryMapper = CategoryMapper(
+        listOf(
+            CategoryMapping(id = "Anime", category = Category.Anime, defaultSearchParam = true),
+            CategoryMapping(id = "Apps", category = Category.Apps, defaultSearchParam = true),
+            CategoryMapping(id = "Books", category = Category.Books, defaultSearchParam = true),
+            CategoryMapping(id = "Games", category = Category.Games, defaultSearchParam = true),
+            CategoryMapping(id = "Movies", category = Category.Movies, defaultSearchParam = true),
+            CategoryMapping(id = "Music", category = Category.Music, defaultSearchParam = true),
+            CategoryMapping(id = "XXX", category = Category.Porn, defaultSearchParam = true),
+            CategoryMapping(id = "Tv", category = Category.Series, defaultSearchParam = true),
+            CategoryMapping(id = "Other", category = Category.Other, defaultSearchParam = true),
+        )
+    )
+    private val resultsPageParser = TheRarBgResultsPageParser(id, name, categoryMapper)
+    private val detailsPageParser = TheRarBgDetailsPageParser(categoryMapper)
 
     override suspend fun search(query: String, category: Category): List<Torrent> {
         val requestUrl = buildString {
@@ -53,7 +69,7 @@ class TheRarBg(private val networkClient: NetworkClient) :
             append("/keywords:$query")
 
             if (category != Category.All) {
-                val category = categoryName(raw = category)
+                val category = categoryMapper.mapCategoryToSearchParam(category = category) ?: ""
                 append(":category:$category")
             }
         }
@@ -64,7 +80,7 @@ class TheRarBg(private val networkClient: NetworkClient) :
 
     override suspend fun getDetails(detailsPageUrl: String): TorrentDetails? {
         val responseHtml = networkClient.getText(detailsPageUrl)
-        return TheRarBgDetailsPageParser.parse(responseHtml)
+        return detailsPageParser.parse(responseHtml)
     }
 
     override suspend fun getLastestTorrents(category: Category): List<Torrent> {
@@ -74,7 +90,7 @@ class TheRarBg(private val networkClient: NetworkClient) :
             append("/time:2D")
 
             if (category != Category.All) {
-                val categoryName = categoryName(category)
+                val categoryName = categoryMapper.mapCategoryToSearchParam(category) ?: ""
                 append(":category:$categoryName")
             }
         }
@@ -90,7 +106,7 @@ class TheRarBg(private val networkClient: NetworkClient) :
             append("/time:2D:order:-se")
 
             if (category != Category.All) {
-                val categoryName = categoryName(category)
+                val categoryName = categoryMapper.mapCategoryToSearchParam(category) ?: ""
                 append(":category:$categoryName")
             }
         }
@@ -101,28 +117,15 @@ class TheRarBg(private val networkClient: NetworkClient) :
 
     override suspend fun getMagnetUri(url: String): String {
         val detailsPageHtml = networkClient.getText(url)
-        return TheRarBgDetailsPageParser.extractMagnetUri(detailsPageHtml)
+        return detailsPageParser.extractMagnetUri(detailsPageHtml)
             ?: error("Failed to retrieve magnet URI from '$url'")
-    }
-
-    /** Returns the compatible category string. */
-    private fun categoryName(raw: Category): String = when (raw) {
-        Category.All -> ""
-        Category.Anime -> "Anime"
-        Category.Apps -> "Apps"
-        Category.Books -> "Books"
-        Category.Games -> "Games"
-        Category.Movies -> "Movies"
-        Category.Music -> "Music"
-        Category.Porn -> "XXX"
-        Category.Series -> "Tv"
-        Category.Other -> "Other"
     }
 }
 
 private class TheRarBgResultsPageParser(
     private val providerId: SearchProviderId,
     private val providerName: String,
+    private val categoryMapper: CategoryMapper,
 ) {
     suspend fun parse(html: String, pageUrl: String): List<Torrent> =
         withContext(Dispatchers.Default) {
@@ -147,7 +150,9 @@ private class TheRarBgResultsPageParser(
             ?.attr("data-order")
             ?.toLongOrNull()
             ?.let(TorrentDateParser::epochSecondToInstant)
-        val category = listItem.selectFirst(CATEGORY)?.ownText()?.let(::categoryFromRawString)
+        val category = listItem.selectFirst(CATEGORY)
+            ?.ownText()
+            ?.let(categoryMapper::mapIdToCategory)
 
         return Torrent(
             id = torrentId,
@@ -175,9 +180,11 @@ private class TheRarBgResultsPageParser(
     }
 }
 
-private object TheRarBgDetailsPageParser {
-    private const val NAME = "div.postContL > h4:has(+ div.table-responsive)"
-    private const val MAGNET_URI = """a[href^="magnet:?"]"""
+private class TheRarBgDetailsPageParser(private val categoryMapper: CategoryMapper) {
+    private companion object {
+        private const val NAME = "div.postContL > h4:has(+ div.table-responsive)"
+        private const val MAGNET_URI = """a[href^="magnet:?"]"""
+    }
 
     suspend fun parse(html: String): TorrentDetails? = withContext(Dispatchers.Default) {
         val html = Jsoup.parse(html)
@@ -203,7 +210,7 @@ private object TheRarBgDetailsPageParser {
         val uploadDate = detailRows["Added:"]?.ownText()
             ?.let(::normalizeUploadDate)
             ?.let { TorrentDateParser.parse(date = it, format = "MMM d, yyyy, h:mm a") }
-        val category = detailRows["Category:"]?.text()?.let(::categoryFromRawString)
+        val category = detailRows["Category:"]?.text()?.let(categoryMapper::mapIdToCategory)
         val uploader = detailRows["Uploader:"]?.text()
         val description = detailRows["Description:"]?.wholeText()
 
@@ -248,18 +255,4 @@ private object TheRarBgDetailsPageParser {
         withContext(Dispatchers.Default) {
             Jsoup.parse(detailsPageHtml).selectFirst(MAGNET_URI)?.attr("href")
         }
-}
-
-/** Returns the [Category] that matches the string extracted from page. */
-private fun categoryFromRawString(raw: String): Category = when (raw) {
-    "Anime" -> Category.Anime
-    "Apps" -> Category.Apps
-    "Books" -> Category.Books
-    "Games" -> Category.Games
-    "Movies" -> Category.Movies
-    "Music" -> Category.Music
-    "XXX" -> Category.Porn
-    "Tv" -> Category.Series
-    "Other" -> Category.Other
-    else -> Category.Other
 }

@@ -10,6 +10,8 @@ import com.prajwalch.torrentsearch.provider.SearchProvider
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TopTorrentsProvider
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
+import com.prajwalch.torrentsearch.util.CategoryMapper
+import com.prajwalch.torrentsearch.util.CategoryMapping
 import com.prajwalch.torrentsearch.util.TorrentDateParser
 import com.prajwalch.torrentsearch.util.TorrentUtils
 
@@ -39,24 +41,38 @@ class Rutor(private val networkClient: NetworkClient) :
     )
     override val enabledByDefault = false
 
-    private val categoryMap = mapOf(
-        Category.All to 0,
-        Category.Anime to 10,
-        Category.Apps to 9,
-        Category.Books to 11,
-        Category.Games to 8,
-        Category.Movies to 1,
-        Category.Music to 2,
-        Category.Other to 3,
-        Category.Series to 4,
+    private val categoryMapper = CategoryMapper(
+        listOf(
+            CategoryMapping(id = "10", category = Category.Anime, defaultSearchParam = true),
+            CategoryMapping(id = "anime", category = Category.Anime),
+            CategoryMapping(id = "9", category = Category.Apps, defaultSearchParam = true),
+            CategoryMapping(id = "soft", category = Category.Apps),
+            CategoryMapping(id = "11", category = Category.Books, defaultSearchParam = true),
+            CategoryMapping(id = "knigi", category = Category.Books),
+            CategoryMapping(id = "8", category = Category.Games, defaultSearchParam = true),
+            CategoryMapping(id = "games", category = Category.Games),
+            CategoryMapping(id = "1", category = Category.Movies, defaultSearchParam = true),
+            CategoryMapping(id = "kino", category = Category.Movies),
+            CategoryMapping(id = "nashe_kino", category = Category.Movies),
+            CategoryMapping(id = "multiki", category = Category.Movies),
+            CategoryMapping(id = "2", category = Category.Music, defaultSearchParam = true),
+            CategoryMapping(id = "audio", category = Category.Music),
+            CategoryMapping(id = "4", category = Category.Series, defaultSearchParam = true),
+            CategoryMapping(id = "seriali", category = Category.Series),
+            CategoryMapping(id = "nashi_seriali", category = Category.Series),
+            CategoryMapping(id = "tv", category = Category.Series),
+            CategoryMapping(id = "3", category = Category.Other, defaultSearchParam = true),
+            CategoryMapping(id = "Other", category = Category.Other),
+        )
     )
     private val resultsPageParser = RutorResultsPageParser(id, name)
+    private val detailsPageParser = RutorDetailsPageParser(categoryMapper)
 
     override suspend fun search(query: String, category: Category): List<Torrent> {
         // https://rutor.info/search/<page>/<category>/<match type>/<sort>/sinners
         // match type = 010 (full phrase)
         // sort = 2 (by seeders)
-        val categoryId = categoryMap[category] ?: categoryMap[Category.All]!!
+        val categoryId = categoryMapper.mapCategoryToSearchParam(category) ?: "0"
         val requestUrl = "$url/search/0/$categoryId/010/2/$query"
         val responseHtml = networkClient.getText(requestUrl)
 
@@ -70,7 +86,7 @@ class Rutor(private val networkClient: NetworkClient) :
     override suspend fun getLastestTorrents(category: Category): List<Torrent> {
         // https://rutor.info/browse/0/0/0/0
         // https://rutor.info/browse/<page>/<category>/0/<sort>
-        val categoryId = categoryMap[category] ?: categoryMap[Category.All]!!
+        val categoryId = categoryMapper.mapCategoryToSearchParam(category) ?: "0"
         val requestUrl = "$url/browse/0/$categoryId/0/0"
         val responseHtml = networkClient.getText(requestUrl)
 
@@ -94,7 +110,7 @@ class Rutor(private val networkClient: NetworkClient) :
 
     override suspend fun getDetails(detailsPageUrl: String): TorrentDetails? {
         val responseHtml = networkClient.getText(detailsPageUrl)
-        return RutorDetailsPageParser.parse(html = responseHtml, pageUrl = detailsPageUrl)
+        return detailsPageParser.parse(html = responseHtml, pageUrl = detailsPageUrl)
     }
 }
 
@@ -159,12 +175,15 @@ private class RutorResultsPageParser(
     }
 }
 
-private object RutorDetailsPageParser {
-    private const val TORRENT_NAME = "div#all > h1"
-    private const val DESCRIPTION = "table#details > tbody > tr:nth-child(1) > td:nth-child(2)"
-    private const val POSTER_URL = "table#details > tbody > tr:nth-child(1) > td:nth-child(2) > img"
-    private const val MAGNET_URI = "div#download > a:nth-child(1)"
-    private const val FILE_DOWNLOAD_LINK = "div#download > a:nth-child(2)"
+private class RutorDetailsPageParser(private val categoryMapper: CategoryMapper) {
+    private companion object {
+        private const val TORRENT_NAME = "div#all > h1"
+        private const val DESCRIPTION = "table#details > tbody > tr:nth-child(1) > td:nth-child(2)"
+        private const val POSTER_URL =
+            "table#details > tbody > tr:nth-child(1) > td:nth-child(2) > img"
+        private const val MAGNET_URI = "div#download > a:nth-child(1)"
+        private const val FILE_DOWNLOAD_LINK = "div#download > a:nth-child(2)"
+    }
 
     suspend fun parse(html: String, pageUrl: String): TorrentDetails? =
         withContext(Dispatchers.Default) {
@@ -195,7 +214,7 @@ private object RutorDetailsPageParser {
                 ?.selectFirst("a")
                 ?.attr("href")
                 ?.substringAfter('/')
-                ?.let(::getCategoryFromRaw)
+                ?.let(categoryMapper::mapIdToCategory)
             val uploader = infos["Залил"]?.text()
             val lastChecked = infos["Сидер замечен"]
                 ?.ownText()
@@ -243,16 +262,4 @@ private object RutorDetailsPageParser {
             ?.select("a > img")
             ?.mapNotNull { it.attr("src") }
     }
-}
-
-private fun getCategoryFromRaw(raw: String) = when (raw) {
-    "kino", "nashe_kino", "multiki" -> Category.Movies
-    "seriali", "nashi_seriali", "tv" -> Category.Series
-    "anime" -> Category.Anime
-    "audio" -> Category.Music
-    "games" -> Category.Games
-    "soft" -> Category.Apps
-    "knigi" -> Category.Books
-    "Other" -> Category.Other
-    else -> Category.Other
 }

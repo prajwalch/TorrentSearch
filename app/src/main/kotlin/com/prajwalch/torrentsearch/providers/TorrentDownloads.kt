@@ -11,6 +11,8 @@ import com.prajwalch.torrentsearch.provider.SearchProvider
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TopTorrentsProvider
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
+import com.prajwalch.torrentsearch.util.CategoryMapper
+import com.prajwalch.torrentsearch.util.CategoryMapping
 import com.prajwalch.torrentsearch.util.TorrentDateParser
 import com.prajwalch.torrentsearch.util.TorrentUtils
 
@@ -43,32 +45,33 @@ class TorrentDownloads(private val networkClient: NetworkClient) :
     override val isCloudflareProtected = true
     override val enabledByDefault = true
 
-    private val resultsPageParser = TorrentDownloadsResultsPageParser(id, name)
+    private val categoryMapper = CategoryMapper(
+        listOf(
+            CategoryMapping(id = "1", category = Category.Anime, defaultSearchParam = true),
+            CategoryMapping(id = "2", category = Category.Books, defaultSearchParam = true),
+            CategoryMapping(id = "3", category = Category.Games, defaultSearchParam = true),
+            CategoryMapping(id = "4", category = Category.Movies, defaultSearchParam = true),
+            CategoryMapping(id = "5", category = Category.Music, defaultSearchParam = true),
+            CategoryMapping(id = "7", category = Category.Apps, defaultSearchParam = true),
+            CategoryMapping(id = "8", category = Category.Series, defaultSearchParam = true),
+            CategoryMapping(id = "9", category = Category.Other, defaultSearchParam = true),
+        )
+    )
+    private val resultsPageParser = TorrentDownloadsResultsPageParser(id, name, categoryMapper)
+    private val detailsPageParser = TorrentDownloadsDetailsPageParser(categoryMapper)
 
     override suspend fun search(query: String, category: Category): List<Torrent> {
         val requestUrl = buildString {
             append(url)
             append("/search")
 
-            val categoryId = getCategoryId(category = category)
+            val categoryId = categoryMapper.mapCategoryToSearchParam(category) ?: "0"
             append("/?s_cat=$categoryId")
             append("&search=$query")
         }
         val responseHtml = networkClient.getText(url = requestUrl)
 
         return resultsPageParser.parse(html = responseHtml, pageUrl = requestUrl)
-    }
-
-    private fun getCategoryId(category: Category) = when (category) {
-        Category.All -> 0
-        Category.Anime -> 1
-        Category.Apps -> 7
-        Category.Books -> 2
-        Category.Games -> 3
-        Category.Movies -> 4
-        Category.Music -> 5
-        Category.Series -> 8
-        Category.Porn, Category.Other -> 9
     }
 
     override suspend fun getLastestTorrents(category: Category): List<Torrent> {
@@ -107,22 +110,20 @@ class TorrentDownloads(private val networkClient: NetworkClient) :
 
     override suspend fun getMagnetUri(url: String): String {
         val detailsPageHtml = networkClient.getText(url)
-        return TorrentDownloadsDetailsPageParser.extractMagnetUri(detailsPageHtml)
+        return detailsPageParser.extractMagnetUri(detailsPageHtml)
             ?: error("Failed to retrieve magnet URI from '$url'")
     }
 
     override suspend fun getDetails(detailsPageUrl: String): TorrentDetails? {
         val responseHtml = networkClient.getText(detailsPageUrl)
-        return TorrentDownloadsDetailsPageParser.parse(
-            html = responseHtml,
-            pageUrl = detailsPageUrl,
-        )
+        return detailsPageParser.parse(html = responseHtml, pageUrl = detailsPageUrl)
     }
 }
 
 private class TorrentDownloadsResultsPageParser(
     private val providerId: SearchProviderId,
     private val providerName: String,
+    private val categoryMapper: CategoryMapper,
 ) {
     private companion object {
         private const val LIST_ITEM_CONTAINER = "div.inner_container"
@@ -160,7 +161,9 @@ private class TorrentDownloadsResultsPageParser(
         val peers = listItem.selectFirst(PEERS)?.ownText()?.toUIntOrNull()
         val category = listItem.selectFirst(CATEGORY)
             ?.attr("src")
-            ?.let(::getCategoryFromCategoryIconUrl)
+            ?.removePrefix("/templates/new/images/icons/menu_icon")
+            ?.removeSuffix(".png")
+            ?.let(categoryMapper::mapIdToCategory)
 
         return Torrent(
             id = torrentId,
@@ -176,17 +179,19 @@ private class TorrentDownloadsResultsPageParser(
     }
 }
 
-private object TorrentDownloadsDetailsPageParser {
-    private const val TORRENT_NAME = "div.inner_container > h1.titl_1 > span"
-    private const val SIZE = "div.inner_container > div:nth-child(13) > p"
-    private const val SEEDERS = "div.inner_container > div:nth-child(15) > p"
-    private const val PEERS = "div.inner_container > div:nth-child(16) > p"
-    private const val UPLOAD_DATE = "div.inner_container > div:nth-child(19) > p"
-    private const val CATEGORY = "div.inner_container > h1:nth-child(1) > img"
-    private const val LAST_CHECKED = "div.inner_container > div:nth-child(18) > p"
-    private const val MAGNET_URI = """a[href^="magnet:?"]"""
-    private const val FILE_DOWNLOAD_LINK = "u.download > li:nth-child(2) > a"
-    private const val DATE_FORMAT = "uuuu-MM-dd HH:mm:ss"
+private class TorrentDownloadsDetailsPageParser(private val categoryMapper: CategoryMapper) {
+    private companion object {
+        private const val TORRENT_NAME = "div.inner_container > h1.titl_1 > span"
+        private const val SIZE = "div.inner_container > div:nth-child(13) > p"
+        private const val SEEDERS = "div.inner_container > div:nth-child(15) > p"
+        private const val PEERS = "div.inner_container > div:nth-child(16) > p"
+        private const val UPLOAD_DATE = "div.inner_container > div:nth-child(19) > p"
+        private const val CATEGORY = "div.inner_container > h1:nth-child(1) > img"
+        private const val LAST_CHECKED = "div.inner_container > div:nth-child(18) > p"
+        private const val MAGNET_URI = """a[href^="magnet:?"]"""
+        private const val FILE_DOWNLOAD_LINK = "u.download > li:nth-child(2) > a"
+        private const val DATE_FORMAT = "uuuu-MM-dd HH:mm:ss"
+    }
 
     suspend fun parse(html: String, pageUrl: String): TorrentDetails? =
         withContext(Dispatchers.Default) {
@@ -204,7 +209,11 @@ private object TorrentDownloadsDetailsPageParser {
                 ?.getOrNull()
             val category = html.selectFirst(CATEGORY)
                 ?.attr("src")
-                ?.let(::getCategoryFromCategoryIconUrl)
+                // when (url.removePrefix("/templates/new/images/icons/")) {
+                // "menu_icon0.png" -> Category.All
+                ?.removePrefix("/templates/new/images/icons/menu_icon")
+                ?.removeSuffix(".png")
+                ?.let(categoryMapper::mapIdToCategory)
             val lastChecked = html.selectFirst(LAST_CHECKED)
                 ?.ownText()
                 ?.removeSuffix(" ()")
@@ -232,17 +241,3 @@ private object TorrentDownloadsDetailsPageParser {
             Jsoup.parse(detailsPageHtml).selectFirst(MAGNET_URI)?.attr("href")
         }
 }
-
-private fun getCategoryFromCategoryIconUrl(url: String): Category =
-    when (url.removePrefix("/templates/new/images/icons/")) {
-        "menu_icon0.png" -> Category.All
-        "menu_icon1.png" -> Category.Anime
-        "menu_icon2.png" -> Category.Books
-        "menu_icon3.png" -> Category.Games
-        "menu_icon4.png" -> Category.Movies
-        "menu_icon5.png" -> Category.Music
-        "menu_icon7.png" -> Category.Apps
-        "menu_icon8.png" -> Category.Series
-        "menu_icon9.png" -> Category.Other
-        else -> Category.Other
-    }

@@ -13,7 +13,8 @@ import com.prajwalch.torrentsearch.provider.SearchProvider
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TopTorrentsProvider
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
-import com.prajwalch.torrentsearch.providers.ExtUtils.getCategoryFromRaw
+import com.prajwalch.torrentsearch.util.CategoryMapper
+import com.prajwalch.torrentsearch.util.CategoryMapping
 import com.prajwalch.torrentsearch.util.TorrentDateParser
 import com.prajwalch.torrentsearch.util.TorrentUtils
 
@@ -53,28 +54,36 @@ class Ext(private val networkClient: NetworkClient) :
     override val enabledByDefault = false
     override val isCloudflareProtected = true
 
-    private val categoryMap = mapOf(
-        Category.Anime to 7,
-        Category.Apps to 5,
-        Category.Books to 6,
-        Category.Games to 4,
-        Category.Movies to 1,
-        Category.Music to 3,
-        Category.Other to 8,
-        Category.Porn to 10,
-        Category.Series to 2,
+    private val categoryMapper = CategoryMapper(
+        listOf(
+            CategoryMapping(id = "7", category = Category.Anime, defaultSearchParam = true),
+            CategoryMapping(id = "anime", category = Category.Anime),
+            CategoryMapping(id = "5", category = Category.Apps, defaultSearchParam = true),
+            CategoryMapping(id = "applications", category = Category.Apps),
+            CategoryMapping(id = "6", category = Category.Books, defaultSearchParam = true),
+            CategoryMapping(id = "books", category = Category.Books),
+            CategoryMapping(id = "4", category = Category.Games, defaultSearchParam = true),
+            CategoryMapping(id = "games", category = Category.Games),
+            CategoryMapping(id = "1", category = Category.Movies, defaultSearchParam = true),
+            CategoryMapping(id = "movies", category = Category.Movies),
+            CategoryMapping(id = "3", category = Category.Music, defaultSearchParam = true),
+            CategoryMapping(id = "music", category = Category.Music),
+            CategoryMapping(id = "10", category = Category.Porn, defaultSearchParam = true),
+            CategoryMapping(id = "xxx", category = Category.Porn),
+            CategoryMapping(id = "2", category = Category.Series, defaultSearchParam = true),
+            CategoryMapping(id = "tv", category = Category.Series),
+            CategoryMapping(id = "8", category = Category.Other, defaultSearchParam = true),
+            CategoryMapping(id = "other", category = Category.Other),
+        )
     )
-    private val resultsPageParser = ExtResultsPageParser(id, name)
-    private val detailsPageParser = ExtDetailsPageParser(networkClient)
+    private val resultsPageParser = ExtResultsPageParser(id, name, categoryMapper)
+    private val detailsPageParser = ExtDetailsPageParser(networkClient, categoryMapper)
 
     override suspend fun search(query: String, category: Category): List<Torrent> {
         val requestUrl = buildString {
             append(url)
             append("/browse/?")
-
-            categoryMap[category]?.let {
-                append("cat=$it&")
-            }
+            categoryMapper.mapCategoryToSearchParam(category)?.let { append("cat=$it&") }
             append("q=$query")
         }
         val responseHtml = networkClient.getText(requestUrl)
@@ -96,9 +105,7 @@ class Ext(private val networkClient: NetworkClient) :
             append("&age=4")
 
             if (category != Category.All) {
-                categoryMap[category]?.let { categoryId ->
-                    append("&cat=$categoryId")
-                }
+                categoryMapper.mapCategoryToSearchParam(category)?.let { append("&cat=$it") }
             }
         }
         val responseHtml = networkClient.getText(requestUrl)
@@ -115,9 +122,7 @@ class Ext(private val networkClient: NetworkClient) :
             append("&age=4")
 
             if (category != Category.All) {
-                categoryMap[category]?.let { categoryId ->
-                    append("&cat=$categoryId")
-                }
+                categoryMapper.mapCategoryToSearchParam(category)?.let { append("&cat=$it") }
             }
         }
         val responseHtml = networkClient.getText(requestUrl)
@@ -135,6 +140,7 @@ class Ext(private val networkClient: NetworkClient) :
 private class ExtResultsPageParser(
     private val providerId: SearchProviderId,
     private val providerName: String,
+    private val categoryMapper: CategoryMapper,
 ) {
     suspend fun parse(html: String, pageUrl: String): List<Torrent> =
         withContext(Dispatchers.Default) {
@@ -172,7 +178,7 @@ private class ExtResultsPageParser(
         val category = listItem.selectFirst(CATEGORY)
             ?.attr("href")
             ?.removeSurrounding("/", "/")
-            ?.let(::getCategoryFromRaw)
+            ?.let(categoryMapper::mapIdToCategory)
 
         return Torrent(
             id = torrentId,
@@ -231,7 +237,10 @@ private class ExtResultsPageParser(
     }
 }
 
-private class ExtDetailsPageParser(private val networkClient: NetworkClient) {
+private class ExtDetailsPageParser(
+    private val networkClient: NetworkClient,
+    private val categoryMapper: CategoryMapper,
+) {
     private companion object {
         private const val SESSION_ID = """meta[name="csrf-token"]"""
         private const val TORRENT_ID = "a.detail-magnet-link.download-btn-magnet"
@@ -277,7 +286,7 @@ private class ExtDetailsPageParser(private val networkClient: NetworkClient) {
             val category = html.selectFirst(CATEGORY)
                 ?.attr("href")
                 ?.removeSurrounding("/")
-                ?.let(::getCategoryFromRaw)
+                ?.let(categoryMapper::mapIdToCategory)
             val uploader = html.selectFirst(UPLOADER)?.ownText()
             val lastChecked = html.selectFirst(LAST_CHECKED)
                 ?.ownText()
@@ -381,18 +390,5 @@ private object ExtUtils {
         val hashBytes = digest.digest(data)
 
         return hashBytes.toHexString()
-    }
-
-    fun getCategoryFromRaw(raw: String) = when (raw) {
-        "anime" -> Category.Anime
-        "applications" -> Category.Apps
-        "books" -> Category.Books
-        "games" -> Category.Games
-        "movies" -> Category.Movies
-        "music" -> Category.Music
-        "other" -> Category.Other
-        "tv" -> Category.Series
-        "xxx" -> Category.Porn
-        else -> Category.Other
     }
 }

@@ -10,6 +10,8 @@ import com.prajwalch.torrentsearch.provider.SearchProvider
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TopTorrentsProvider
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
+import com.prajwalch.torrentsearch.util.CategoryMapper
+import com.prajwalch.torrentsearch.util.CategoryMapping
 import com.prajwalch.torrentsearch.util.TorrentDateParser
 import com.prajwalch.torrentsearch.util.TorrentUtils
 
@@ -38,23 +40,43 @@ class Nyaa(private val networkClient: NetworkClient) :
     override val enabledByDefault = true
     override val alternateUrlDomains = listOf("https://nyaa.iss.ink")
 
-    private val categoryMap = mapOf(
-        Category.All to "0_0",
-        Category.Anime to "1_0",
-        Category.Apps to "6_1",
-        Category.Books to "3_0",
-        Category.Games to "6_2",
-        Category.Music to "2_0",
-        Category.Series to "4_0",
+    private val categoryMapper = CategoryMapper(
+        listOf(
+            CategoryMapping(id = "1_0", category = Category.Anime, defaultSearchParam = true),
+            CategoryMapping(id = "1_1", category = Category.Anime),
+            CategoryMapping(id = "1_2", category = Category.Anime),
+            CategoryMapping(id = "1_3", category = Category.Anime),
+            CategoryMapping(id = "1_4", category = Category.Anime),
+            CategoryMapping(id = "6_1", category = Category.Apps, defaultSearchParam = true),
+            CategoryMapping(id = "6_0", category = Category.Apps),
+            CategoryMapping(id = "3_0", category = Category.Books, defaultSearchParam = true),
+            CategoryMapping(id = "3_1", category = Category.Books),
+            CategoryMapping(id = "3_2", category = Category.Books),
+            CategoryMapping(id = "3_3", category = Category.Books),
+            CategoryMapping(id = "6_2", category = Category.Games, defaultSearchParam = true),
+            CategoryMapping(id = "2_0", category = Category.Music, defaultSearchParam = true),
+            CategoryMapping(id = "2_1", category = Category.Music),
+            CategoryMapping(id = "2_2", category = Category.Music),
+            CategoryMapping(id = "4_0", category = Category.Series, defaultSearchParam = true),
+            CategoryMapping(id = "4_1", category = Category.Series),
+            CategoryMapping(id = "4_2", category = Category.Series),
+            CategoryMapping(id = "4_3", category = Category.Series),
+            CategoryMapping(id = "4_4", category = Category.Series),
+            CategoryMapping(id = "5_0", category = Category.Other),
+            CategoryMapping(id = "5_1", category = Category.Other),
+            CategoryMapping(id = "5_2", category = Category.Other),
+        )
     )
-    private val resultsPageParser = NyaaResultsPageParser(id, name)
+    private val resultsPageParser = NyaaResultsPageParser(id, name, categoryMapper)
+    private val detailsPageParser =
+        com.prajwalch.torrentsearch.providers.NyaaDetailsPageParser(categoryMapper)
 
     override suspend fun search(query: String, category: Category): List<Torrent> {
         val requestUrl = buildString {
             append("$url/")
             // Filter = No filter (0)
             append("?f=0")
-            val categoryId = categoryMap[category] ?: categoryMap[Category.All]!!
+            val categoryId = categoryMapper.mapCategoryToSearchParam(category) ?: "0_0"
             append("&c=$categoryId")
             append("&q=$query")
         }
@@ -65,11 +87,11 @@ class Nyaa(private val networkClient: NetworkClient) :
 
     override suspend fun getDetails(detailsPageUrl: String): TorrentDetails? {
         val responseHtml = networkClient.getText(detailsPageUrl)
-        return NyaaDetailsPageParser.parse(html = responseHtml, pageUrl = detailsPageUrl)
+        return detailsPageParser.parse(html = responseHtml, pageUrl = detailsPageUrl)
     }
 
     override suspend fun getLastestTorrents(category: Category): List<Torrent> {
-        val categoryId = categoryMap[category] ?: categoryMap[Category.All]!!
+        val categoryId = categoryMapper.mapCategoryToSearchParam(category) ?: "0_0"
         val requestUrl = "$url?c=$categoryId"
         val responseHtml = networkClient.getText(requestUrl)
 
@@ -77,7 +99,7 @@ class Nyaa(private val networkClient: NetworkClient) :
     }
 
     override suspend fun getTopTorrents(category: Category): List<Torrent> {
-        val categoryId = categoryMap[category] ?: categoryMap[Category.All]!!
+        val categoryId = categoryMapper.mapCategoryToSearchParam(category) ?: "0_0"
         val requestUrl = "$url?s=seeders&o=desc&c=$categoryId"
         val responseHtml = networkClient.getText(requestUrl)
 
@@ -88,6 +110,7 @@ class Nyaa(private val networkClient: NetworkClient) :
 private class NyaaResultsPageParser(
     private val providerId: SearchProviderId,
     private val providerName: String,
+    private val categoryMapper: CategoryMapper,
 ) {
     /**
      * Parses the result page and returns all the extracted torrents, otherwise
@@ -125,7 +148,7 @@ private class NyaaResultsPageParser(
         val category = listItem.selectFirst(CATEGORY)
             ?.attr("href")
             ?.removePrefix("/?c=")
-            ?.let(::categoryFromId)
+            ?.let(categoryMapper::mapIdToCategory)
         val seeders = listItem.selectFirst(SEEDERS)?.ownText()?.toUIntOrNull()
         val peers = listItem.selectFirst(PEERS)?.ownText()?.toUIntOrNull()
 
@@ -158,19 +181,22 @@ private class NyaaResultsPageParser(
     }
 }
 
-private object NyaaDetailsPageParser {
-    private const val TORRENT_INFO_CARD = ".container > div:nth-child(1)"
-    private const val TORRENT_INFO_CARD_BODY = "$TORRENT_INFO_CARD > div.panel-body"
-    private const val TORRENT_NAME = "$TORRENT_INFO_CARD > div.panel-heading > h3"
-    private const val SIZE = "$TORRENT_INFO_CARD_BODY > div:nth-child(4) > div:nth-child(2)"
-    private const val SEEDERS = "$TORRENT_INFO_CARD_BODY > div:nth-child(2) > div:nth-child(4)"
-    private const val PEERS = "$TORRENT_INFO_CARD_BODY > div:nth-child(3) > div:nth-child(4)"
-    private const val UPLOAD_DATE = "$TORRENT_INFO_CARD_BODY > div:nth-child(1) > div:nth-child(4)"
-    private const val CATEGORY = "$TORRENT_INFO_CARD_BODY > div:nth-child(1) > div:nth-child(2)"
-    private const val UPLOADER = "$TORRENT_INFO_CARD_BODY > div:nth-child(2) > div:nth-child(2)"
-    private const val DESCRIPTION = "#torrent-description"
-    private const val MAGNET_URI = """a[href^="magnet:"]"""
-    private const val FILE_DOWNLOAD_LINK = """a[href^="/download"]"""
+private class NyaaDetailsPageParser(private val categoryMapper: CategoryMapper) {
+    private companion object {
+        private const val TORRENT_INFO_CARD = ".container > div:nth-child(1)"
+        private const val TORRENT_INFO_CARD_BODY = "$TORRENT_INFO_CARD > div.panel-body"
+        private const val TORRENT_NAME = "$TORRENT_INFO_CARD > div.panel-heading > h3"
+        private const val SIZE = "$TORRENT_INFO_CARD_BODY > div:nth-child(4) > div:nth-child(2)"
+        private const val SEEDERS = "$TORRENT_INFO_CARD_BODY > div:nth-child(2) > div:nth-child(4)"
+        private const val PEERS = "$TORRENT_INFO_CARD_BODY > div:nth-child(3) > div:nth-child(4)"
+        private const val UPLOAD_DATE =
+            "$TORRENT_INFO_CARD_BODY > div:nth-child(1) > div:nth-child(4)"
+        private const val CATEGORY = "$TORRENT_INFO_CARD_BODY > div:nth-child(1) > div:nth-child(2)"
+        private const val UPLOADER = "$TORRENT_INFO_CARD_BODY > div:nth-child(2) > div:nth-child(2)"
+        private const val DESCRIPTION = "#torrent-description"
+        private const val MAGNET_URI = """a[href^="magnet:"]"""
+        private const val FILE_DOWNLOAD_LINK = """a[href^="/download"]"""
+    }
 
     suspend fun parse(html: String, pageUrl: String): TorrentDetails? =
         withContext(Dispatchers.Default) {
@@ -199,7 +225,7 @@ private object NyaaDetailsPageParser {
                     if (subCategoryId == "6_2") {
                         Category.Games
                     } else {
-                        categoryId?.let(::categoryFromId)
+                        categoryId?.let(categoryMapper::mapIdToCategory)
                     }
                 }
             val uploader = html.selectFirst(UPLOADER)?.text()?.trim()

@@ -11,6 +11,8 @@ import com.prajwalch.torrentsearch.provider.SearchProvider
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TopTorrentsProvider
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
+import com.prajwalch.torrentsearch.util.CategoryMapper
+import com.prajwalch.torrentsearch.util.CategoryMapping
 import com.prajwalch.torrentsearch.util.FileSizeUtils
 import com.prajwalch.torrentsearch.util.TorrentDateParser
 import com.prajwalch.torrentsearch.util.TorrentUtils
@@ -43,19 +45,23 @@ class Bt4g(private val networkClient: NetworkClient) :
     override val isCloudflareProtected = true
     override val enabledByDefault = false
 
-    private val categoryMap = mapOf(
-        Category.All to "all",
-        Category.Apps to "app",
-        Category.Books to "doc",
-        Category.Movies to "movie",
-        Category.Music to "audio",
-        Category.Other to "other",
+    private val categoryMapper = CategoryMapper(
+        listOf(
+            CategoryMapping(id = "app", category = Category.Apps, defaultSearchParam = true),
+            CategoryMapping(id = "Application", category = Category.Apps),
+            CategoryMapping(id = "doc", category = Category.Books, defaultSearchParam = true),
+            CategoryMapping(id = "movie", category = Category.Movies, defaultSearchParam = true),
+            CategoryMapping(id = "Video", category = Category.Movies),
+            CategoryMapping(id = "audio", category = Category.Music, defaultSearchParam = true),
+            CategoryMapping(id = "other", category = Category.Other, defaultSearchParam = true),
+        )
     )
-    private val resultsPageParser = Bt4gResultsPageParser(id, name)
+    private val resultsPageParser = Bt4gResultsPageParser(id, name, categoryMapper)
+    private val detailsPageParser = Bt4gDetailsPageParser(categoryMapper)
 
     override suspend fun search(query: String, category: Category): List<Torrent> {
-        val categoryName = categoryMap[category] ?: categoryMap[Category.All]!!
-        val requestUrl = "$url/search?q=$query&category=$categoryName&orderby=seeders&p=1"
+        val categoryId = categoryMapper.mapCategoryToSearchParam(category) ?: "all"
+        val requestUrl = "$url/search?q=$query&category=$categoryId&orderby=seeders&p=1"
         val responseHtml = networkClient.getText(requestUrl)
 
         return resultsPageParser.parse(html = responseHtml, pageUrl = requestUrl)
@@ -63,7 +69,7 @@ class Bt4g(private val networkClient: NetworkClient) :
 
     override suspend fun getDetails(detailsPageUrl: String): TorrentDetails? {
         val responseHtml = networkClient.getText(detailsPageUrl)
-        return Bt4gDetailsPageParser.parse(responseHtml)
+        return detailsPageParser.parse(responseHtml)
     }
 
     override suspend fun getLastestTorrents(category: Category): List<Torrent> {
@@ -82,7 +88,7 @@ class Bt4g(private val networkClient: NetworkClient) :
 
     override suspend fun getMagnetUri(url: String): String {
         val detailsPageHtml = networkClient.getText(url)
-        val infoHash = Bt4gDetailsPageParser.extractInfoHash(detailsPageHtml)
+        val infoHash = detailsPageParser.extractInfoHash(detailsPageHtml)
             ?: error("Failed to retrieve info hash from '$url'")
 
         return TorrentUtils.createMagnetUri(infoHash)
@@ -92,6 +98,7 @@ class Bt4g(private val networkClient: NetworkClient) :
 private class Bt4gResultsPageParser(
     private val providerId: SearchProviderId,
     private val providerName: String,
+    private val categoryMapper: CategoryMapper,
 ) {
     suspend fun parse(html: String, pageUrl: String): List<Torrent> =
         withContext(Dispatchers.Default) {
@@ -126,7 +133,9 @@ private class Bt4gResultsPageParser(
                     TorrentDateParser.tryParseRelative(rawDate)
                 }.getOrNull()
             }
-        val category = listItem.selectFirst(CATEGORY)?.ownText()?.let(::getCategoryFromRaw)
+        val category = listItem.selectFirst(CATEGORY)
+            ?.ownText()
+            ?.let(categoryMapper::mapIdToCategory)
 
         return Torrent(
             id = torrentId,
@@ -154,15 +163,17 @@ private class Bt4gResultsPageParser(
     }
 }
 
-private object Bt4gDetailsPageParser {
-    private const val TORRENT_NAME = "h1.notion-detail-title"
-    private const val SIZE = "span.notion-property-label:containsOwn(File Size)"
-    private const val SEEDERS = "span#seeders"
-    private const val PEERS = "span#leechers"
-    private const val UPLOAD_DATE = "span.notion-property-label:containsOwn(Creation Time)"
-    private const val CATEGORY = "span.notion-property-label:containsOwn(File Type)"
-    private const val LAST_CHECKED = "span.notion-property-label:containsOwn(Updated)"
-    private const val MAGNET_LINK_BTN = """a[href^="//downloadtorrentfile.com/hash/"]"""
+private class Bt4gDetailsPageParser(private val categoryMapper: CategoryMapper) {
+    private companion object {
+        private const val TORRENT_NAME = "h1.notion-detail-title"
+        private const val SIZE = "span.notion-property-label:containsOwn(File Size)"
+        private const val SEEDERS = "span#seeders"
+        private const val PEERS = "span#leechers"
+        private const val UPLOAD_DATE = "span.notion-property-label:containsOwn(Creation Time)"
+        private const val CATEGORY = "span.notion-property-label:containsOwn(File Type)"
+        private const val LAST_CHECKED = "span.notion-property-label:containsOwn(Updated)"
+        private const val MAGNET_LINK_BTN = """a[href^="//downloadtorrentfile.com/hash/"]"""
+    }
 
     suspend fun parse(html: String): TorrentDetails? = withContext(Dispatchers.Default) {
         val html = Jsoup.parse(html)
@@ -186,7 +197,7 @@ private object Bt4gDetailsPageParser {
         val category = html.selectFirst(CATEGORY)
             ?.nextElementSibling()
             ?.ownText()
-            ?.let(::getCategoryFromRaw)
+            ?.let(categoryMapper::mapIdToCategory)
         val lastChecked = html.selectFirst(LAST_CHECKED)
             ?.nextElementSibling()
             ?.ownText()
@@ -214,13 +225,4 @@ private object Bt4gDetailsPageParser {
             ?.removePrefix("//downloadtorrentfile.com/hash/")
             ?.takeWhile { it != '?' }
     }
-}
-
-private fun getCategoryFromRaw(raw: String): Category = when (raw) {
-    "Video", "Movie" -> Category.Movies
-    "Audio" -> Category.Music
-    "Doc" -> Category.Books
-    "App", "Application" -> Category.Apps
-    "Other" -> Category.Other
-    else -> Category.Other
 }

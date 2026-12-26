@@ -14,6 +14,8 @@ import com.prajwalch.torrentsearch.provider.SearchProvider
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TopTorrentsProvider
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
+import com.prajwalch.torrentsearch.util.CategoryMapper
+import com.prajwalch.torrentsearch.util.CategoryMapping
 import com.prajwalch.torrentsearch.util.FileSizeUtils
 import com.prajwalch.torrentsearch.util.TorrentDateParser
 import com.prajwalch.torrentsearch.util.TorrentUtils
@@ -45,7 +47,67 @@ class ThePirateBay(private val networkClient: NetworkClient) :
     override val enabledByDefault = false
     override val alternateUrlDomains = listOf("https://knaben.xyz/thepiratebay/")
 
-    private val resultsJsonParser = TBPResultsJsonParser(id, name, url)
+    private val categoryMapper = CategoryMapper(
+        listOf(
+            CategoryMapping(id = "300", category = Category.Apps, defaultSearchParam = true),
+            CategoryMapping(id = "301", category = Category.Apps),
+            CategoryMapping(id = "302", category = Category.Apps),
+            CategoryMapping(id = "303", category = Category.Apps),
+            CategoryMapping(id = "304", category = Category.Apps),
+            CategoryMapping(id = "305", category = Category.Apps),
+            CategoryMapping(id = "306", category = Category.Apps),
+            CategoryMapping(id = "399", category = Category.Apps),
+            CategoryMapping(id = "601", category = Category.Books, defaultSearchParam = true),
+            CategoryMapping(id = "102", category = Category.Books),
+            CategoryMapping(id = "602", category = Category.Books),
+            CategoryMapping(id = "603", category = Category.Books),
+            CategoryMapping(id = "604", category = Category.Books),
+            CategoryMapping(id = "605", category = Category.Books),
+            CategoryMapping(id = "699", category = Category.Books),
+            CategoryMapping(id = "400", category = Category.Games, defaultSearchParam = true),
+            CategoryMapping(id = "401", category = Category.Games),
+            CategoryMapping(id = "402", category = Category.Games),
+            CategoryMapping(id = "403", category = Category.Games),
+            CategoryMapping(id = "404", category = Category.Games),
+            CategoryMapping(id = "405", category = Category.Games),
+            CategoryMapping(id = "406", category = Category.Games),
+            CategoryMapping(id = "407", category = Category.Games),
+            CategoryMapping(id = "408", category = Category.Games),
+            CategoryMapping(id = "499", category = Category.Games),
+            CategoryMapping(id = "200", category = Category.Movies, defaultSearchParam = true),
+            CategoryMapping(id = "201", category = Category.Movies),
+            CategoryMapping(id = "202", category = Category.Movies),
+            CategoryMapping(id = "204", category = Category.Movies),
+            CategoryMapping(id = "207", category = Category.Movies),
+            CategoryMapping(id = "209", category = Category.Movies),
+            CategoryMapping(id = "210", category = Category.Movies),
+            CategoryMapping(id = "211", category = Category.Movies),
+            CategoryMapping(id = "299", category = Category.Movies),
+            CategoryMapping(id = "101", category = Category.Music, defaultSearchParam = true),
+            CategoryMapping(id = "100", category = Category.Music),
+            CategoryMapping(id = "103", category = Category.Music),
+            CategoryMapping(id = "104", category = Category.Music),
+            CategoryMapping(id = "199", category = Category.Music),
+            CategoryMapping(id = "203", category = Category.Music),
+            CategoryMapping(id = "500", category = Category.Porn, defaultSearchParam = true),
+            CategoryMapping(id = "501", category = Category.Porn),
+            CategoryMapping(id = "502", category = Category.Porn),
+            CategoryMapping(id = "503", category = Category.Porn),
+            CategoryMapping(id = "504", category = Category.Porn),
+            CategoryMapping(id = "505", category = Category.Porn),
+            CategoryMapping(id = "506", category = Category.Porn),
+            CategoryMapping(id = "507", category = Category.Porn),
+            CategoryMapping(id = "599", category = Category.Porn),
+            CategoryMapping(id = "200", category = Category.Series, defaultSearchParam = true),
+            CategoryMapping(id = "205", category = Category.Series),
+            CategoryMapping(id = "206", category = Category.Series),
+            CategoryMapping(id = "208", category = Category.Series),
+            CategoryMapping(id = "212", category = Category.Series),
+            CategoryMapping(id = "600", category = Category.Other, defaultSearchParam = true),
+        )
+    )
+    private val resultsJsonParser = TBPResultsJsonParser(id, name, url, categoryMapper)
+    private val detailsJsonParser = TBPDetailsJsonParser(categoryMapper)
 
     override suspend fun search(query: String, category: Category): List<Torrent> {
         val requestUrl = buildString {
@@ -53,7 +115,7 @@ class ThePirateBay(private val networkClient: NetworkClient) :
             append("/q.php")
             append("?q=$query")
 
-            val categoryIndex = categoryId(category)
+            val categoryIndex = categoryMapper.mapCategoryToSearchParam(category) ?: "0"
             append("&cat=$categoryIndex")
         }
 
@@ -65,14 +127,14 @@ class ThePirateBay(private val networkClient: NetworkClient) :
         val id = detailsPageUrl.takeLastWhile { it != '=' }
         val requestUrl = "$API_URL/t.php?id=$id"
 
-        return networkClient.getJson(requestUrl)?.let { TBPDetailsJsonParser.parse(it) }
+        return networkClient.getJson(requestUrl)?.let { detailsJsonParser.parse(it) }
     }
 
     override suspend fun getLastestTorrents(category: Category): List<Torrent> {
         val requestUrl = if (category == Category.All) {
             "$API_URL/precompiled/data_top100_recent.json"
         } else {
-            val categoryId = categoryId(category)
+            val categoryId = categoryMapper.mapCategoryToSearchParam(category) ?: "0"
             "$API_URL/q.php?q=category%3A$categoryId"
         }
         val responseJson = networkClient.getJson(requestUrl) ?: return emptyList()
@@ -88,29 +150,13 @@ class ThePirateBay(private val networkClient: NetworkClient) :
             if (category == Category.All) {
                 append("/data_top100_48h.json")
             } else {
-                val categoryId = categoryId(category)
+                val categoryId = categoryMapper.mapCategoryToSearchParam(category) ?: "0"
                 append("/data_top100_48h_$categoryId.json")
             }
         }
         val responseJson = networkClient.getJson(requestUrl) ?: return emptyList()
 
         return resultsJsonParser.parse(responseJson)
-    }
-
-    /**
-     * Returns the index of a given category.
-     *
-     * Visit https://thepiratebay.org/browse.php to see all the supported index.
-     */
-    private fun categoryId(category: Category): Int = when (category) {
-        Category.All, Category.Anime -> 0
-        Category.Apps -> 300
-        Category.Books -> 601
-        Category.Games -> 400
-        Category.Movies, Category.Series -> 200
-        Category.Music -> 101
-        Category.Porn -> 500
-        Category.Other -> 600
     }
 
     private companion object {
@@ -122,6 +168,7 @@ private class TBPResultsJsonParser(
     private val providerId: SearchProviderId,
     private val providerName: String,
     private val providerUrl: String,
+    private val categoryMapper: CategoryMapper,
 ) {
     suspend fun parse(json: JsonElement): List<Torrent> = withContext(Dispatchers.Default) {
         json
@@ -167,9 +214,7 @@ private class TBPResultsJsonParser(
         val uploadDate = torrentObject.getString("added")
             ?.toLongOrNull()
             ?.let(TorrentDateParser::epochSecondToInstant)
-        val category = torrentObject.getString("category")
-            ?.toIntOrNull()
-            ?.let(::categoryFromId)
+        val category = torrentObject.getString("category")?.let(categoryMapper::mapIdToCategory)
 
         return Torrent(
             id = torrentId,
@@ -186,7 +231,7 @@ private class TBPResultsJsonParser(
     }
 }
 
-private object TBPDetailsJsonParser {
+private class TBPDetailsJsonParser(private val categoryMapper: CategoryMapper) {
     suspend fun parse(json: JsonElement): TorrentDetails? =
         withContext(Dispatchers.Default) {
             val json = json.asObject()
@@ -197,7 +242,8 @@ private object TBPDetailsJsonParser {
             val seeders = json.getLong("seeders")?.toUInt()
             val peers = json.getLong("leechers")?.toUInt()
             val uploadDate = json.getLong("added")?.let(TorrentDateParser::epochSecondToInstant)
-            val category = json.getLong("category")?.toInt()?.let(::categoryFromId)
+            val category =
+                json.getLong("category")?.toString()?.let(categoryMapper::mapIdToCategory)
             val uploader = json.getString("username")
             val description = json.getString("descr")
             val magnetUri = TorrentUtils.createMagnetUri(infoHash)
@@ -215,27 +261,4 @@ private object TBPDetailsJsonParser {
                 description = description,
             )
         }
-}
-
-/** Returns the [Category] that matches the index. */
-private fun categoryFromId(id: Int): Category = when (id) {
-    // Apps
-    in 300..306, 399 -> Category.Apps
-    // Books
-    601 -> Category.Books
-    // Games
-    in 400..408, 499 -> Category.Games
-    // Movies
-    201, 202, 204, 207, 209, 210, 211 -> Category.Movies
-    // Music
-    in 100..104, 199 -> Category.Music
-    // Porn
-    in 500..507, 599 -> Category.Porn
-    // Series
-    205, 208, 212 -> Category.Series
-    // All, Anime
-    //
-    // TPB doesn't have dedicated anime category instead it mostly falls
-    // under the series category.
-    else -> Category.Other
 }
