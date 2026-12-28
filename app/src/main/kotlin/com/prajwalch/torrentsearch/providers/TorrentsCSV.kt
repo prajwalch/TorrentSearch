@@ -9,7 +9,9 @@ import com.prajwalch.torrentsearch.extension.getLong
 import com.prajwalch.torrentsearch.extension.getString
 import com.prajwalch.torrentsearch.extension.getUInt
 import com.prajwalch.torrentsearch.network.NetworkClient
+import com.prajwalch.torrentsearch.provider.CategoryMapping
 import com.prajwalch.torrentsearch.provider.SearchProvider
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
 import com.prajwalch.torrentsearch.util.FileSizeUtils
 import com.prajwalch.torrentsearch.util.TorrentDateParser
 import com.prajwalch.torrentsearch.util.TorrentUtils
@@ -22,7 +24,9 @@ class TorrentsCSV(private val networkClient: NetworkClient) : SearchProvider {
     override val id = "torrentscsv"
     override val name = "TorrentsCSV"
     override val url = "https://torrents-csv.com"
-    override val supportedCategories = setOf(Category.Other)
+    override val supportedCategories = SearchProviderCategories(
+        listOf(CategoryMapping(id = "Other", category = Category.Other))
+    )
     override val enabledByDefault = true
 
     override suspend fun search(query: String, category: Category): List<Torrent> {

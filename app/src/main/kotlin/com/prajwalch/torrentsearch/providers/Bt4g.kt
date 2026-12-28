@@ -5,14 +5,14 @@ import com.prajwalch.torrentsearch.domain.model.MagnetUri
 import com.prajwalch.torrentsearch.domain.model.Torrent
 import com.prajwalch.torrentsearch.domain.model.TorrentDetails
 import com.prajwalch.torrentsearch.network.NetworkClient
+import com.prajwalch.torrentsearch.provider.CategoryMapping
 import com.prajwalch.torrentsearch.provider.LatestTorrentsProvider
 import com.prajwalch.torrentsearch.provider.MagnetUriProvider
 import com.prajwalch.torrentsearch.provider.SearchProvider
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TopTorrentsProvider
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
-import com.prajwalch.torrentsearch.util.CategoryMapper
-import com.prajwalch.torrentsearch.util.CategoryMapping
 import com.prajwalch.torrentsearch.util.FileSizeUtils
 import com.prajwalch.torrentsearch.util.TorrentDateParser
 import com.prajwalch.torrentsearch.util.TorrentUtils
@@ -35,32 +35,25 @@ class Bt4g(private val networkClient: NetworkClient) :
     override val name = "BT4G"
     override val url = "https://bt4gprx.com"
     override val cloudflareSolverUrl = "$url/search?q=ubuntu"
-    override val supportedCategories = setOf(
-        Category.Apps,
-        Category.Books,
-        Category.Movies,
-        Category.Music,
-        Category.Other,
+    override val supportedCategories = SearchProviderCategories(
+        listOf(
+            CategoryMapping(id = "app", category = Category.Apps),
+            CategoryMapping(id = "Application", category = Category.Apps),
+            CategoryMapping(id = "doc", category = Category.Books),
+            CategoryMapping(id = "movie", category = Category.Movies),
+            CategoryMapping(id = "Video", category = Category.Movies),
+            CategoryMapping(id = "audio", category = Category.Music),
+            CategoryMapping(id = "other", category = Category.Other),
+        )
     )
     override val isCloudflareProtected = true
     override val enabledByDefault = false
 
-    private val categoryMapper = CategoryMapper(
-        listOf(
-            CategoryMapping(id = "app", category = Category.Apps, defaultSearchParam = true),
-            CategoryMapping(id = "Application", category = Category.Apps),
-            CategoryMapping(id = "doc", category = Category.Books, defaultSearchParam = true),
-            CategoryMapping(id = "movie", category = Category.Movies, defaultSearchParam = true),
-            CategoryMapping(id = "Video", category = Category.Movies),
-            CategoryMapping(id = "audio", category = Category.Music, defaultSearchParam = true),
-            CategoryMapping(id = "other", category = Category.Other, defaultSearchParam = true),
-        )
-    )
-    private val resultsPageParser = Bt4gResultsPageParser(id, name, categoryMapper)
-    private val detailsPageParser = Bt4gDetailsPageParser(categoryMapper)
+    private val resultsPageParser = Bt4gResultsPageParser(id, name, supportedCategories)
+    private val detailsPageParser = Bt4gDetailsPageParser(supportedCategories)
 
     override suspend fun search(query: String, category: Category): List<Torrent> {
-        val categoryId = categoryMapper.mapCategoryToSearchParam(category) ?: "all"
+        val categoryId = supportedCategories.mapCategoryToFirstId(category) ?: "all"
         val requestUrl = "$url/search?q=$query&category=$categoryId&orderby=seeders&p=1"
         val responseHtml = networkClient.getText(requestUrl)
 
@@ -98,7 +91,7 @@ class Bt4g(private val networkClient: NetworkClient) :
 private class Bt4gResultsPageParser(
     private val providerId: SearchProviderId,
     private val providerName: String,
-    private val categoryMapper: CategoryMapper,
+    private val supportedCategories: SearchProviderCategories,
 ) {
     suspend fun parse(html: String, pageUrl: String): List<Torrent> =
         withContext(Dispatchers.Default) {
@@ -135,7 +128,7 @@ private class Bt4gResultsPageParser(
             }
         val category = listItem.selectFirst(CATEGORY)
             ?.ownText()
-            ?.let(categoryMapper::mapIdToCategory)
+            ?.let(supportedCategories::mapIdToCategory)
 
         return Torrent(
             id = torrentId,
@@ -163,7 +156,9 @@ private class Bt4gResultsPageParser(
     }
 }
 
-private class Bt4gDetailsPageParser(private val categoryMapper: CategoryMapper) {
+private class Bt4gDetailsPageParser(
+    private val supportedCategories: SearchProviderCategories,
+) {
     private companion object {
         private const val TORRENT_NAME = "h1.notion-detail-title"
         private const val SIZE = "span.notion-property-label:containsOwn(File Size)"
@@ -197,7 +192,7 @@ private class Bt4gDetailsPageParser(private val categoryMapper: CategoryMapper) 
         val category = html.selectFirst(CATEGORY)
             ?.nextElementSibling()
             ?.ownText()
-            ?.let(categoryMapper::mapIdToCategory)
+            ?.let(supportedCategories::mapIdToCategory)
         val lastChecked = html.selectFirst(LAST_CHECKED)
             ?.nextElementSibling()
             ?.ownText()

@@ -5,13 +5,13 @@ import com.prajwalch.torrentsearch.domain.model.MagnetUri
 import com.prajwalch.torrentsearch.domain.model.Torrent
 import com.prajwalch.torrentsearch.domain.model.TorrentDetails
 import com.prajwalch.torrentsearch.network.NetworkClient
+import com.prajwalch.torrentsearch.provider.CategoryMapping
 import com.prajwalch.torrentsearch.provider.LatestTorrentsProvider
 import com.prajwalch.torrentsearch.provider.SearchProvider
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TopTorrentsProvider
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
-import com.prajwalch.torrentsearch.util.CategoryMapper
-import com.prajwalch.torrentsearch.util.CategoryMapping
 import com.prajwalch.torrentsearch.util.FileSizeUtils
 import com.prajwalch.torrentsearch.util.TorrentDateParser
 import com.prajwalch.torrentsearch.util.TorrentUtils
@@ -30,40 +30,32 @@ class Dmhy(private val networkClient: NetworkClient) :
     override val id = "dmhy"
     override val name = "Dmhy"
     override val url = "https://share.dmhy.org"
-    override val supportedCategories = setOf(
-        Category.Anime,
-        Category.Books,
-        Category.Games,
-        Category.Music,
-        Category.Series,
-        Category.Other,
-    )
-    override val enabledByDefault = false
-
-    private val categoryMapper = CategoryMapper(
+    override val supportedCategories = SearchProviderCategories(
         listOf(
-            CategoryMapping(id = "2", category = Category.Anime, defaultSearchParam = true),
+            CategoryMapping(id = "2", category = Category.Anime),
             CategoryMapping(id = "7", category = Category.Anime),
             CategoryMapping(id = "31", category = Category.Anime),
-            CategoryMapping(id = "3", category = Category.Books, defaultSearchParam = true),
-            CategoryMapping(id = "9", category = Category.Games, defaultSearchParam = true),
+            CategoryMapping(id = "3", category = Category.Books),
+            CategoryMapping(id = "9", category = Category.Games),
             CategoryMapping(id = "17", category = Category.Games),
             CategoryMapping(id = "18", category = Category.Games),
             CategoryMapping(id = "19", category = Category.Games),
             CategoryMapping(id = "20", category = Category.Games),
             CategoryMapping(id = "21", category = Category.Games),
-            CategoryMapping(id = "4", category = Category.Music, defaultSearchParam = true),
+            CategoryMapping(id = "4", category = Category.Music),
             CategoryMapping(id = "15", category = Category.Music),
             CategoryMapping(id = "43", category = Category.Music),
             CategoryMapping(id = "44", category = Category.Music),
-            CategoryMapping(id = "6", category = Category.Series, defaultSearchParam = true),
+            CategoryMapping(id = "6", category = Category.Series),
             CategoryMapping(id = "41", category = Category.Series),
             CategoryMapping(id = "42", category = Category.Series),
-            CategoryMapping(id = "1", category = Category.Other, defaultSearchParam = true),
+            CategoryMapping(id = "1", category = Category.Other),
         )
     )
-    private val resultsPageParser = DmhyResultsPageParser(id, name, categoryMapper)
-    private val detailsPageParser = DmhyDetailsPageParser(categoryMapper)
+    override val enabledByDefault = false
+
+    private val resultsPageParser = DmhyResultsPageParser(id, name, supportedCategories)
+    private val detailsPageParser = DmhyDetailsPageParser(supportedCategories)
 
     override suspend fun search(query: String, category: Category): List<Torrent> {
         val requestUrl = buildString {
@@ -71,7 +63,7 @@ class Dmhy(private val networkClient: NetworkClient) :
             append("/topics")
             append("/list")
 
-            val categoryId = categoryMapper.mapCategoryToSearchParam(category) ?: "0"
+            val categoryId = supportedCategories.mapCategoryToFirstId(category) ?: "0"
             append("?keyword=$query")
             append("&sort_id=$categoryId")
             append("&team_id=0")
@@ -88,7 +80,7 @@ class Dmhy(private val networkClient: NetworkClient) :
     }
 
     override suspend fun getLastestTorrents(category: Category): List<Torrent> {
-        val categoryId = categoryMapper.mapCategoryToSearchParam(category) ?: "0"
+        val categoryId = supportedCategories.mapCategoryToFirstId(category) ?: "0"
         val requestUrl = "$url/topics/list/sort_id/$categoryId"
         val responseHtml = networkClient.getText(requestUrl)
 
@@ -103,7 +95,7 @@ class Dmhy(private val networkClient: NetworkClient) :
 private class DmhyResultsPageParser(
     private val providerId: SearchProviderId,
     private val providerName: String,
-    private val categoryMapper: CategoryMapper,
+    private val supportedCategories: SearchProviderCategories,
 ) {
     suspend fun parse(html: String, pageUrl: String): List<Torrent> =
         withContext(Dispatchers.Default) {
@@ -129,7 +121,7 @@ private class DmhyResultsPageParser(
         val category = listItem.selectFirst(CATEGORY)
             ?.className()
             ?.removePrefix("sort-")
-            ?.let(categoryMapper::mapIdToCategory)
+            ?.let(supportedCategories::mapIdToCategory)
         val detailsPageUrl = listItem.selectFirst(DETAILS_PAGE_URL)?.attr("abs:href")
 
         return Torrent(
@@ -159,7 +151,9 @@ private class DmhyResultsPageParser(
     }
 }
 
-private class DmhyDetailsPageParser(private val categoryMapper: CategoryMapper) {
+private class DmhyDetailsPageParser(
+    private val supportedCategories: SearchProviderCategories,
+) {
     private companion object {
         private const val TORRENT_NAME = "div.topic-title > h3"
         private const val SIZE = "div.topic-title > div.info > ul > li:nth-child(6) > span"
@@ -183,7 +177,7 @@ private class DmhyDetailsPageParser(private val categoryMapper: CategoryMapper) 
         val category = html.selectFirst(CATEGORY)
             ?.attr("href")
             ?.removePrefix("/topics/list/sort_id/")
-            ?.let(categoryMapper::mapIdToCategory)
+            ?.let(supportedCategories::mapIdToCategory)
         val description = html.selectFirst(DESCRIPTION)
             ?.apply { select("> *:lt(2)").remove() }
             ?.html()

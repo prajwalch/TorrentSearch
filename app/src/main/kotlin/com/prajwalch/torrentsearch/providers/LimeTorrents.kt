@@ -5,13 +5,13 @@ import com.prajwalch.torrentsearch.domain.model.MagnetUri
 import com.prajwalch.torrentsearch.domain.model.Torrent
 import com.prajwalch.torrentsearch.domain.model.TorrentDetails
 import com.prajwalch.torrentsearch.network.NetworkClient
+import com.prajwalch.torrentsearch.provider.CategoryMapping
 import com.prajwalch.torrentsearch.provider.LatestTorrentsProvider
 import com.prajwalch.torrentsearch.provider.SearchProvider
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TopTorrentsProvider
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
-import com.prajwalch.torrentsearch.util.CategoryMapper
-import com.prajwalch.torrentsearch.util.CategoryMapping
 import com.prajwalch.torrentsearch.util.TorrentDateParser
 import com.prajwalch.torrentsearch.util.TorrentUtils
 
@@ -35,41 +35,28 @@ class LimeTorrents(private val networkClient: NetworkClient) :
     override val id = "limetorrents"
     override val name = "LimeTorrents"
     override val url = "https://limetorrents.fun"
-    override val supportedCategories = setOf(
-        Category.Anime,
-        Category.Apps,
-        Category.Games,
-        Category.Movies,
-        Category.Music,
-        Category.Series,
-        Category.Other,
+    override val supportedCategories = SearchProviderCategories(
+        listOf(
+            CategoryMapping(id = "anime", category = Category.Anime),
+            CategoryMapping(id = "applications", category = Category.Apps),
+            CategoryMapping(id = "App", category = Category.Apps),
+            CategoryMapping(id = "E-book", category = Category.Books),
+            CategoryMapping(id = "games", category = Category.Games),
+            CategoryMapping(id = "movies", category = Category.Movies),
+            CategoryMapping(id = "Movie", category = Category.Movies),
+            CategoryMapping(id = "music", category = Category.Music),
+            CategoryMapping(id = "tv", category = Category.Series),
+            CategoryMapping(id = "other", category = Category.Other),
+        )
     )
     override val isUnsafe = true
     override val enabledByDefault = false
 
-    private val categoryMapper = CategoryMapper(
-        listOf(
-            CategoryMapping(id = "anime", category = Category.Anime, defaultSearchParam = true),
-            CategoryMapping(
-                id = "applications",
-                category = Category.Apps,
-                defaultSearchParam = true,
-            ),
-            CategoryMapping(id = "App", category = Category.Apps),
-            CategoryMapping(id = "E-book", category = Category.Books),
-            CategoryMapping(id = "games", category = Category.Games, defaultSearchParam = true),
-            CategoryMapping(id = "movies", category = Category.Movies, defaultSearchParam = true),
-            CategoryMapping(id = "Movie", category = Category.Movies),
-            CategoryMapping(id = "music", category = Category.Music, defaultSearchParam = true),
-            CategoryMapping(id = "tv", category = Category.Series, defaultSearchParam = true),
-            CategoryMapping(id = "other", category = Category.Other, defaultSearchParam = true),
-        )
-    )
-    private val resultsPageParser = LimeTorrentsResultsPageParser(id, name, categoryMapper)
-    private val detailsPageParser = LimeTorrentsDetailsPageParser(categoryMapper)
+    private val resultsPageParser = LimeTorrentsResultsPageParser(id, name, supportedCategories)
+    private val detailsPageParser = LimeTorrentsDetailsPageParser(supportedCategories)
 
     override suspend fun search(query: String, category: Category): List<Torrent> {
-        val categoryString = categoryMapper.mapCategoryToSearchParam(category) ?: "all"
+        val categoryString = supportedCategories.mapCategoryToFirstId(category) ?: "all"
         val requestUrl = "$url/search/$categoryString/$query/date/1/"
 
         val responseHtml = networkClient.getText(url = requestUrl)
@@ -126,7 +113,7 @@ class LimeTorrents(private val networkClient: NetworkClient) :
 private class LimeTorrentsResultsPageParser(
     private val providerId: SearchProviderId,
     private val providerName: String,
-    private val categoryMapper: CategoryMapper,
+    private val supportedCategories: SearchProviderCategories,
 ) {
     suspend fun parse(
         html: String,
@@ -158,7 +145,7 @@ private class LimeTorrentsResultsPageParser(
             ?.let(::parseDateAndCategory)
             ?: Pair(null, null)
         val uploadDate = rawUploadDate?.let(TorrentDateParser::tryParseRelative)
-        val category = rawCategory?.let(categoryMapper::mapIdToCategory) ?: searchCategory
+        val category = rawCategory?.let(supportedCategories::mapIdToCategory) ?: searchCategory
         val detailsPageUrl = listItem.selectFirst(DETAILS_PAGE_URL)?.attr("abs:href")
 
         return Torrent(
@@ -196,7 +183,9 @@ private class LimeTorrentsResultsPageParser(
     }
 }
 
-private class LimeTorrentsDetailsPageParser(private val categoryMapper: CategoryMapper) {
+private class LimeTorrentsDetailsPageParser(
+    private val supportedCategories: SearchProviderCategories,
+) {
     private companion object {
         private const val INFO_HASH =
             "#content > div:nth-child(6) > div:nth-child(1) > div > table > tbody > tr:nth-child(1) > td:nth-child(2)"
@@ -235,7 +224,7 @@ private class LimeTorrentsDetailsPageParser(private val categoryMapper: Category
             ?.split("in", limit = 2)
             ?: listOf(null, null)
         val uploadDate = rawUploadDate?.trim()?.let(TorrentDateParser::tryParseRelative)
-        val category = rawCategory?.removeSuffix(".")?.let(categoryMapper::mapIdToCategory)
+        val category = rawCategory?.removeSuffix(".")?.let(supportedCategories::mapIdToCategory)
         val fileDownloadLink = html.selectFirst(FILE_DOWNLOAD_LINK)?.attr("href")
 
         TorrentDetails(

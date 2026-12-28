@@ -11,8 +11,10 @@ import com.prajwalch.torrentsearch.extension.getArray
 import com.prajwalch.torrentsearch.extension.getObject
 import com.prajwalch.torrentsearch.extension.getString
 import com.prajwalch.torrentsearch.network.NetworkClient
+import com.prajwalch.torrentsearch.provider.CategoryMapping
 import com.prajwalch.torrentsearch.provider.LatestTorrentsProvider
 import com.prajwalch.torrentsearch.provider.SearchProvider
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
 import com.prajwalch.torrentsearch.util.FileSizeUtils
@@ -34,7 +36,9 @@ class SubsPlease(private val networkClient: NetworkClient) :
     override val id = "subsplease"
     override val name = "SubsPlease"
     override val url = "https://subsplease.org"
-    override val supportedCategories = setOf(Category.Anime)
+    override val supportedCategories = SearchProviderCategories(
+        listOf(CategoryMapping(id = "Anime", category = Category.Anime))
+    )
     override val enabledByDefault = false
 
     private val resultsJsonParser = SubsPleaseResultsJsonParser(id, name, url)

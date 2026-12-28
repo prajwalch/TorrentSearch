@@ -1,6 +1,7 @@
 package com.prajwalch.torrentsearch.torznab
 
 import com.prajwalch.torrentsearch.domain.model.Category
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -19,9 +20,13 @@ data class TorznabCapabilities(val supportedCategories: Set<Category>)
  *
  * See [API spec](https://torznab.github.io/spec-1.3-draft/torznab/Specification-v1.3.html#capabilities).
  */
-object TorznabCapabilitiesXmlParser {
-    private const val CATEGORY = "caps > categories > category"
-    private const val SUB_CATEGORY = "subcat"
+class TorznabCapabilitiesXmlParser {
+    private companion object {
+        private const val CATEGORY = "caps > categories > category"
+        private const val SUB_CATEGORY = "subcat"
+    }
+
+    private val categories = SearchProviderCategories(TorznabCategoryMappings)
 
     suspend fun parse(xml: String): TorznabCapabilities = withContext(Dispatchers.Default) {
         val supportedCategories = Jsoup.parse(xml, Parser.xmlParser())
@@ -33,21 +38,22 @@ object TorznabCapabilitiesXmlParser {
     }
 
     private fun parseCategory(category: Element): Set<Category> {
-        val parentCategoryId = category.attr("id").toInt()
-        if (parentCategoryId >= TorznabConstants.CUSTOM_CATEGORY_RANGE_START) return emptySet()
+        val parentCategoryId = category.attr("id")
+        if (parentCategoryId.toInt() >= TorznabConstants.CUSTOM_CATEGORY_RANGE_START) {
+            return emptySet()
+        }
 
-        val parentCategory = TorznabCategoryMapper.getCategoryFromId(parentCategoryId)
-        if (category.childrenSize() == 0) return setOf(parentCategory)
+        val parentCategory = categories.mapIdToCategory(parentCategoryId)
+        if (category.childrenSize() == 0) return setOfNotNull(parentCategory)
 
         val childCategories = category.select(SUB_CATEGORY)
             .mapNotNull {
                 it.attr("id")
-                    .toInt()
-                    .takeIf { id -> id < TorznabConstants.CUSTOM_CATEGORY_RANGE_START }
-                    ?.let(TorznabCategoryMapper::getCategoryFromId)
+                    .takeIf { id -> id.toInt() < TorznabConstants.CUSTOM_CATEGORY_RANGE_START }
+                    ?.let(categories::mapIdToCategory)
             }
             .toSet()
 
-        return childCategories.plus(parentCategory)
+        return setOfNotNull(parentCategory) + childCategories
     }
 }

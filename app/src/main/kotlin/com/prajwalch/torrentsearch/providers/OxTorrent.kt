@@ -5,14 +5,14 @@ import com.prajwalch.torrentsearch.domain.model.MagnetUri
 import com.prajwalch.torrentsearch.domain.model.Torrent
 import com.prajwalch.torrentsearch.domain.model.TorrentDetails
 import com.prajwalch.torrentsearch.network.NetworkClient
+import com.prajwalch.torrentsearch.provider.CategoryMapping
 import com.prajwalch.torrentsearch.provider.LatestTorrentsProvider
 import com.prajwalch.torrentsearch.provider.MagnetUriProvider
 import com.prajwalch.torrentsearch.provider.SearchProvider
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TopTorrentsProvider
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
-import com.prajwalch.torrentsearch.util.CategoryMapper
-import com.prajwalch.torrentsearch.util.CategoryMapping
 import com.prajwalch.torrentsearch.util.TorrentDateParser
 import com.prajwalch.torrentsearch.util.TorrentUtils
 
@@ -31,36 +31,28 @@ class OxTorrent(private val networkClient: NetworkClient) :
     override val id = "oxtorrent"
     override val name = "OxTorrent"
     override val url = "https://oxtorrent.co"
-    override val supportedCategories = setOf(
-        Category.Apps,
-        Category.Books,
-        Category.Games,
-        Category.Movies,
-        Category.Music,
-        Category.Series,
+    override val supportedCategories = SearchProviderCategories(
+        listOf(
+            CategoryMapping(id = "logiciels", category = Category.Apps),
+            CategoryMapping(id = "ebook", category = Category.Books),
+            CategoryMapping(id = "jeux-pc", category = Category.Games),
+            CategoryMapping(id = "jeux-consoles", category = Category.Games),
+            CategoryMapping(id = "films", category = Category.Movies),
+            CategoryMapping(id = "musique", category = Category.Music),
+            CategoryMapping(id = "series", category = Category.Series),
+        )
     )
     override val isCloudflareProtected = true
     override val enabledByDefault = false
 
-    private val categoryMapper = CategoryMapper(
-        listOf(
-            CategoryMapping(id = "logiciels", category = Category.Apps, defaultSearchParam = true),
-            CategoryMapping(id = "ebook", category = Category.Books, defaultSearchParam = true),
-            CategoryMapping(id = "jeux-pc", category = Category.Games, defaultSearchParam = true),
-            CategoryMapping(id = "jeux-consoles", category = Category.Games),
-            CategoryMapping(id = "films", category = Category.Movies, defaultSearchParam = true),
-            CategoryMapping(id = "musique", category = Category.Music, defaultSearchParam = true),
-            CategoryMapping(id = "series", category = Category.Series, defaultSearchParam = true),
-        )
-    )
-    private val resultsPageParser = OxTorrentResultsPageParser(id, name, categoryMapper)
-    private val detailsPageParser = OxTorrentDetailsPageParser(categoryMapper)
+    private val resultsPageParser = OxTorrentResultsPageParser(id, name, supportedCategories)
+    private val detailsPageParser = OxTorrentDetailsPageParser(supportedCategories)
 
     override suspend fun search(query: String, category: Category): List<Torrent> {
         val requestUrl = buildString {
             append(url)
             append("/recherche")
-            categoryMapper.mapCategoryToSearchParam(category)?.let { append("/$it") }
+            supportedCategories.mapCategoryToFirstId(category)?.let { append("/$it") }
             append("/$query")
         }
         val responseHtml = networkClient.getText(requestUrl)
@@ -74,7 +66,7 @@ class OxTorrent(private val networkClient: NetworkClient) :
     }
 
     override suspend fun getLastestTorrents(category: Category): List<Torrent> {
-        val categorySlug = categoryMapper.mapCategoryToSearchParam(category) ?: return emptyList()
+        val categorySlug = supportedCategories.mapCategoryToFirstId(category) ?: return emptyList()
         val requestUrl = "$url/torrents/$categorySlug"
         val responseHtml = networkClient.getText(requestUrl)
 
@@ -98,7 +90,7 @@ class OxTorrent(private val networkClient: NetworkClient) :
 private class OxTorrentResultsPageParser(
     private val providerId: SearchProviderId,
     private val providerName: String,
-    private val categoryMapper: CategoryMapper,
+    private val supportedCategories: SearchProviderCategories,
 ) {
     suspend fun parse(html: String, pageUrl: String): List<Torrent> =
         withContext(Dispatchers.Default) {
@@ -121,7 +113,7 @@ private class OxTorrentResultsPageParser(
         val peers = listItem.selectFirst(PEERS)?.ownText()?.toUIntOrNull()
         val category = listItem.selectFirst(CATEGORY)
             ?.className()
-            ?.let(categoryMapper::mapIdToCategory)
+            ?.let(supportedCategories::mapIdToCategory)
 
         return Torrent(
             id = torrentId,
@@ -147,7 +139,9 @@ private class OxTorrentResultsPageParser(
     }
 }
 
-private class OxTorrentDetailsPageParser(private val categoryMapper: CategoryMapper) {
+private class OxTorrentDetailsPageParser(
+    private val supportedCategories: SearchProviderCategories,
+) {
     private companion object {
         private const val TORRENT_NAME = "div.title > a"
         private const val SIZE = "td:containsOwn(Poids du fichier:)"
@@ -178,7 +172,7 @@ private class OxTorrentDetailsPageParser(private val categoryMapper: CategoryMap
                 ?.selectFirst("strong > a")
                 ?.attr("href")
                 ?.removePrefix("/torrents/")
-                ?.let(categoryMapper::mapIdToCategory)
+                ?.let(supportedCategories::mapIdToCategory)
             val description = html.selectFirst(DESCRIPTION)?.html()
             val posterUrl = html.selectFirst(POSTER_URL)?.attr("abs:src")
 

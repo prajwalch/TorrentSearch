@@ -5,14 +5,14 @@ import com.prajwalch.torrentsearch.domain.model.MagnetUri
 import com.prajwalch.torrentsearch.domain.model.Torrent
 import com.prajwalch.torrentsearch.domain.model.TorrentDetails
 import com.prajwalch.torrentsearch.network.NetworkClient
+import com.prajwalch.torrentsearch.provider.CategoryMapping
 import com.prajwalch.torrentsearch.provider.LatestTorrentsProvider
 import com.prajwalch.torrentsearch.provider.MagnetUriProvider
 import com.prajwalch.torrentsearch.provider.SearchProvider
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TopTorrentsProvider
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
-import com.prajwalch.torrentsearch.util.CategoryMapper
-import com.prajwalch.torrentsearch.util.CategoryMapping
 import com.prajwalch.torrentsearch.util.FileSizeUtils
 import com.prajwalch.torrentsearch.util.TorrentDateParser
 import com.prajwalch.torrentsearch.util.TorrentUtils
@@ -40,7 +40,6 @@ private object FormParamValues {
     // const val DATE_LAST_MONTH = 30
 }
 
-
 class NoNameClub(private val networkClient: NetworkClient) :
     SearchProvider,
     LatestTorrentsProvider,
@@ -50,21 +49,9 @@ class NoNameClub(private val networkClient: NetworkClient) :
     override val id = "nonameclub"
     override val name = "NoNameClub"
     override val url = "https://nnmclub.to"
-    override val supportedCategories = setOf(
-        Category.Anime,
-        Category.Apps,
-        Category.Books,
-        Category.Games,
-        Category.Movies,
-        Category.Music,
-        Category.Series,
-        Category.Other,
-    )
-    override val enabledByDefault = false
-
-    private val categoryMapper = CategoryMapper(
+    override val supportedCategories = SearchProviderCategories(
         listOf(
-            CategoryMapping(id = "615", category = Category.Anime, defaultSearchParam = true),
+            CategoryMapping(id = "615", category = Category.Anime),
             CategoryMapping(id = "616", category = Category.Anime),
             CategoryMapping(id = "617", category = Category.Anime),
             CategoryMapping(id = "648", category = Category.Anime),
@@ -88,7 +75,7 @@ class NoNameClub(private val networkClient: NetworkClient) :
             CategoryMapping(id = "639", category = Category.Anime),
             CategoryMapping(id = "640", category = Category.Anime),
 
-            CategoryMapping(id = "512", category = Category.Apps, defaultSearchParam = true),
+            CategoryMapping(id = "512", category = Category.Apps),
             CategoryMapping(id = "503", category = Category.Apps),
             CategoryMapping(id = "504", category = Category.Apps),
             CategoryMapping(id = "506", category = Category.Apps),
@@ -138,7 +125,7 @@ class NoNameClub(private val networkClient: NetworkClient) :
             CategoryMapping(id = "549", category = Category.Apps),
             CategoryMapping(id = "548", category = Category.Apps),
 
-            CategoryMapping(id = "434", category = Category.Books, defaultSearchParam = true),
+            CategoryMapping(id = "434", category = Category.Books),
             CategoryMapping(id = "432", category = Category.Books),
             CategoryMapping(id = "755", category = Category.Books),
             CategoryMapping(id = "481", category = Category.Books),
@@ -219,7 +206,7 @@ class NoNameClub(private val networkClient: NetworkClient) :
             CategoryMapping(id = "398", category = Category.Books),
             CategoryMapping(id = "816", category = Category.Books),
 
-            CategoryMapping(id = "410", category = Category.Games, defaultSearchParam = true),
+            CategoryMapping(id = "410", category = Category.Games),
             CategoryMapping(id = "411", category = Category.Games),
             CategoryMapping(id = "412", category = Category.Games),
             CategoryMapping(id = "1008", category = Category.Games),
@@ -283,7 +270,7 @@ class NoNameClub(private val networkClient: NetworkClient) :
             CategoryMapping(id = "1193", category = Category.Games),
             CategoryMapping(id = "1192", category = Category.Games),
 
-            CategoryMapping(id = "216", category = Category.Movies, defaultSearchParam = true),
+            CategoryMapping(id = "216", category = Category.Movies),
             CategoryMapping(id = "270", category = Category.Movies),
             CategoryMapping(id = "218", category = Category.Movies),
             CategoryMapping(id = "219", category = Category.Movies),
@@ -342,7 +329,7 @@ class NoNameClub(private val networkClient: NetworkClient) :
             CategoryMapping(id = "266", category = Category.Movies),
             CategoryMapping(id = "1294", category = Category.Movies),
 
-            CategoryMapping(id = "313", category = Category.Music, defaultSearchParam = true),
+            CategoryMapping(id = "313", category = Category.Music),
             CategoryMapping(id = "1291", category = Category.Music),
             CategoryMapping(id = "680", category = Category.Music),
             CategoryMapping(id = "1149", category = Category.Music),
@@ -493,7 +480,7 @@ class NoNameClub(private val networkClient: NetworkClient) :
             CategoryMapping(id = "1097", category = Category.Music),
             CategoryMapping(id = "1095", category = Category.Music),
 
-            CategoryMapping(id = "768", category = Category.Series, defaultSearchParam = true),
+            CategoryMapping(id = "768", category = Category.Series),
             CategoryMapping(id = "724", category = Category.Series),
             CategoryMapping(id = "725", category = Category.Series),
             CategoryMapping(id = "729", category = Category.Series),
@@ -650,13 +637,15 @@ class NoNameClub(private val networkClient: NetworkClient) :
             CategoryMapping(id = "1348", category = Category.Series),
             CategoryMapping(id = "469", category = Category.Series),
 
-            CategoryMapping(id = "48", category = Category.Other, defaultSearchParam = true),
+            CategoryMapping(id = "48", category = Category.Other),
             CategoryMapping(id = "925", category = Category.Other),
             CategoryMapping(id = "872", category = Category.Other),
         )
     )
-    private val resultsPageParser = NnmClubResultsPageParser(id, name, categoryMapper)
-    private val detailsPageParser = NnmClubDetailsPageParser(categoryMapper)
+    override val enabledByDefault = false
+
+    private val resultsPageParser = NnmClubResultsPageParser(id, name, supportedCategories)
+    private val detailsPageParser = NnmClubDetailsPageParser(supportedCategories)
 
     override suspend fun search(query: String, category: Category): List<Torrent> {
         val requestUrl = "$url/forum/tracker.php"
@@ -677,7 +666,7 @@ class NoNameClub(private val networkClient: NetworkClient) :
         sortCriteria: Int,
         dateRange: Int,
     ): Map<String, String> = buildMap {
-        put("f[]", categoryMapper.mapCategoryToSearchParam(category) ?: "-1")
+        put("f[]", supportedCategories.mapCategoryToFirstId(category) ?: "-1")
         // Organize (Sort criteria)
         //
         // 1 = Registered
@@ -751,7 +740,7 @@ class NoNameClub(private val networkClient: NetworkClient) :
 private class NnmClubResultsPageParser(
     private val providerId: SearchProviderId,
     private val providerName: String,
-    private val categoryMapper: CategoryMapper,
+    private val supportedCategories: SearchProviderCategories,
 ) {
     private companion object {
         private const val LIST_ITEM =
@@ -794,7 +783,7 @@ private class NnmClubResultsPageParser(
             ?.attr("href")
             ?.removePrefix("tracker.php?f=")
             ?.takeWhile { it != '&' }
-            ?.let(categoryMapper::mapIdToCategory)
+            ?.let(supportedCategories::mapIdToCategory)
         val fileDownloadLink = listItem.selectFirst(FILE_DOWNLOAD_LINK)?.attr("abs:href")
 
         return Torrent(
@@ -813,7 +802,9 @@ private class NnmClubResultsPageParser(
     }
 }
 
-private class NnmClubDetailsPageParser(private val categoryMapper: CategoryMapper) {
+private class NnmClubDetailsPageParser(
+    private val supportedCategories: SearchProviderCategories,
+) {
     private companion object {
         private const val TORRENT_NAME = "a.maintitle"
         private const val SIZE_LABEL = "td:containsOwn(Размер:)"
@@ -859,7 +850,7 @@ private class NnmClubDetailsPageParser(private val categoryMapper: CategoryMappe
             val category = dom.selectFirst(CATEGORY)
                 ?.attr("href")
                 ?.takeLastWhile { it != '=' }
-                ?.let(categoryMapper::mapIdToCategory)
+                ?.let(supportedCategories::mapIdToCategory)
             val uploader = dom.selectFirst(UPLOADER)?.ownText()
             val description = dom.selectFirst(DESCRIPTION)?.html()
             val posterImageUrl = dom.selectFirst(POSTER_IMAGE)?.attr("title")

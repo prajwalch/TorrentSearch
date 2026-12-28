@@ -5,13 +5,13 @@ import com.prajwalch.torrentsearch.domain.model.MagnetUri
 import com.prajwalch.torrentsearch.domain.model.Torrent
 import com.prajwalch.torrentsearch.domain.model.TorrentDetails
 import com.prajwalch.torrentsearch.network.NetworkClient
+import com.prajwalch.torrentsearch.provider.CategoryMapping
 import com.prajwalch.torrentsearch.provider.LatestTorrentsProvider
 import com.prajwalch.torrentsearch.provider.SearchProvider
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TopTorrentsProvider
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
-import com.prajwalch.torrentsearch.util.CategoryMapper
-import com.prajwalch.torrentsearch.util.CategoryMapping
 import com.prajwalch.torrentsearch.util.TorrentDateParser
 import com.prajwalch.torrentsearch.util.TorrentUtils
 
@@ -29,35 +29,24 @@ class Nyaa(private val networkClient: NetworkClient) :
     override val id = "nyaasi"
     override val name = "Nyaa"
     override val url = "https://nyaa.si"
-    override val supportedCategories = setOf(
-        Category.Anime,
-        Category.Apps,
-        Category.Books,
-        Category.Games,
-        Category.Music,
-        Category.Series,
-    )
-    override val enabledByDefault = true
-    override val alternateUrlDomains = listOf("https://nyaa.iss.ink")
-
-    private val categoryMapper = CategoryMapper(
+    override val supportedCategories = SearchProviderCategories(
         listOf(
-            CategoryMapping(id = "1_0", category = Category.Anime, defaultSearchParam = true),
+            CategoryMapping(id = "1_0", category = Category.Anime),
             CategoryMapping(id = "1_1", category = Category.Anime),
             CategoryMapping(id = "1_2", category = Category.Anime),
             CategoryMapping(id = "1_3", category = Category.Anime),
             CategoryMapping(id = "1_4", category = Category.Anime),
-            CategoryMapping(id = "6_1", category = Category.Apps, defaultSearchParam = true),
+            CategoryMapping(id = "6_1", category = Category.Apps),
             CategoryMapping(id = "6_0", category = Category.Apps),
-            CategoryMapping(id = "3_0", category = Category.Books, defaultSearchParam = true),
+            CategoryMapping(id = "3_0", category = Category.Books),
             CategoryMapping(id = "3_1", category = Category.Books),
             CategoryMapping(id = "3_2", category = Category.Books),
             CategoryMapping(id = "3_3", category = Category.Books),
-            CategoryMapping(id = "6_2", category = Category.Games, defaultSearchParam = true),
-            CategoryMapping(id = "2_0", category = Category.Music, defaultSearchParam = true),
+            CategoryMapping(id = "6_2", category = Category.Games),
+            CategoryMapping(id = "2_0", category = Category.Music),
             CategoryMapping(id = "2_1", category = Category.Music),
             CategoryMapping(id = "2_2", category = Category.Music),
-            CategoryMapping(id = "4_0", category = Category.Series, defaultSearchParam = true),
+            CategoryMapping(id = "4_0", category = Category.Series),
             CategoryMapping(id = "4_1", category = Category.Series),
             CategoryMapping(id = "4_2", category = Category.Series),
             CategoryMapping(id = "4_3", category = Category.Series),
@@ -67,16 +56,18 @@ class Nyaa(private val networkClient: NetworkClient) :
             CategoryMapping(id = "5_2", category = Category.Other),
         )
     )
-    private val resultsPageParser = NyaaResultsPageParser(id, name, categoryMapper)
-    private val detailsPageParser =
-        com.prajwalch.torrentsearch.providers.NyaaDetailsPageParser(categoryMapper)
+    override val enabledByDefault = true
+    override val alternateUrlDomains = listOf("https://nyaa.iss.ink")
+
+    private val resultsPageParser = NyaaResultsPageParser(id, name, supportedCategories)
+    private val detailsPageParser = NyaaDetailsPageParser(supportedCategories)
 
     override suspend fun search(query: String, category: Category): List<Torrent> {
         val requestUrl = buildString {
             append("$url/")
             // Filter = No filter (0)
             append("?f=0")
-            val categoryId = categoryMapper.mapCategoryToSearchParam(category) ?: "0_0"
+            val categoryId = supportedCategories.mapCategoryToFirstId(category) ?: "0_0"
             append("&c=$categoryId")
             append("&q=$query")
         }
@@ -91,7 +82,7 @@ class Nyaa(private val networkClient: NetworkClient) :
     }
 
     override suspend fun getLastestTorrents(category: Category): List<Torrent> {
-        val categoryId = categoryMapper.mapCategoryToSearchParam(category) ?: "0_0"
+        val categoryId = supportedCategories.mapCategoryToFirstId(category) ?: "0_0"
         val requestUrl = "$url?c=$categoryId"
         val responseHtml = networkClient.getText(requestUrl)
 
@@ -99,7 +90,7 @@ class Nyaa(private val networkClient: NetworkClient) :
     }
 
     override suspend fun getTopTorrents(category: Category): List<Torrent> {
-        val categoryId = categoryMapper.mapCategoryToSearchParam(category) ?: "0_0"
+        val categoryId = supportedCategories.mapCategoryToFirstId(category) ?: "0_0"
         val requestUrl = "$url?s=seeders&o=desc&c=$categoryId"
         val responseHtml = networkClient.getText(requestUrl)
 
@@ -110,7 +101,7 @@ class Nyaa(private val networkClient: NetworkClient) :
 private class NyaaResultsPageParser(
     private val providerId: SearchProviderId,
     private val providerName: String,
-    private val categoryMapper: CategoryMapper,
+    private val supportedCategories: SearchProviderCategories,
 ) {
     /**
      * Parses the result page and returns all the extracted torrents, otherwise
@@ -148,7 +139,7 @@ private class NyaaResultsPageParser(
         val category = listItem.selectFirst(CATEGORY)
             ?.attr("href")
             ?.removePrefix("/?c=")
-            ?.let(categoryMapper::mapIdToCategory)
+            ?.let(supportedCategories::mapIdToCategory)
         val seeders = listItem.selectFirst(SEEDERS)?.ownText()?.toUIntOrNull()
         val peers = listItem.selectFirst(PEERS)?.ownText()?.toUIntOrNull()
 
@@ -181,7 +172,9 @@ private class NyaaResultsPageParser(
     }
 }
 
-private class NyaaDetailsPageParser(private val categoryMapper: CategoryMapper) {
+private class NyaaDetailsPageParser(
+    private val supportedCategories: SearchProviderCategories,
+) {
     private companion object {
         private const val TORRENT_INFO_CARD = ".container > div:nth-child(1)"
         private const val TORRENT_INFO_CARD_BODY = "$TORRENT_INFO_CARD > div.panel-body"
@@ -225,7 +218,7 @@ private class NyaaDetailsPageParser(private val categoryMapper: CategoryMapper) 
                     if (subCategoryId == "6_2") {
                         Category.Games
                     } else {
-                        categoryId?.let(categoryMapper::mapIdToCategory)
+                        categoryId?.let(supportedCategories::mapIdToCategory)
                     }
                 }
             val uploader = html.selectFirst(UPLOADER)?.text()?.trim()
@@ -246,15 +239,4 @@ private class NyaaDetailsPageParser(private val categoryMapper: CategoryMapper) 
                 description = description,
             )
         }
-}
-
-private fun categoryFromId(id: String): Category = when (id) {
-    "1_0", "1_1", "1_2", "1_3", "1_4" -> Category.Anime
-    "2_0", "2_1", "2_2" -> Category.Music
-    "3_0", "3_1", "3_2", "3_3" -> Category.Books
-    "4_0", "4_1", "4_2", "4_3", "4_4" -> Category.Series
-    "5_0", "5_1", "5_2" -> Category.Other
-    "6_0", "6_1" -> Category.Apps
-    "6_2" -> Category.Games
-    else -> Category.Other
 }

@@ -9,8 +9,10 @@ import com.prajwalch.torrentsearch.extension.getArray
 import com.prajwalch.torrentsearch.extension.getString
 import com.prajwalch.torrentsearch.extension.getUInt
 import com.prajwalch.torrentsearch.network.NetworkClient
+import com.prajwalch.torrentsearch.provider.CategoryMapping
 import com.prajwalch.torrentsearch.provider.LatestTorrentsProvider
 import com.prajwalch.torrentsearch.provider.SearchProvider
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
 import com.prajwalch.torrentsearch.util.TorrentDateParser
@@ -30,7 +32,9 @@ class BangumiMoe(private val networkClient: NetworkClient) :
     override val id = "bangumimoe"
     override val name = "BangumiMoe"
     override val url = "https://bangumi.moe"
-    override val supportedCategories = setOf(Category.Anime)
+    override val supportedCategories = SearchProviderCategories(
+        listOf(CategoryMapping(id = "Anime", category = Category.Anime))
+    )
     override val enabledByDefault = false
 
     private val resultsJsonParser = BangumiMoeResultsJsonParser(id, name, url)

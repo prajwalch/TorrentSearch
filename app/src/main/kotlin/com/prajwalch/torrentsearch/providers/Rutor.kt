@@ -5,13 +5,13 @@ import com.prajwalch.torrentsearch.domain.model.MagnetUri
 import com.prajwalch.torrentsearch.domain.model.Torrent
 import com.prajwalch.torrentsearch.domain.model.TorrentDetails
 import com.prajwalch.torrentsearch.network.NetworkClient
+import com.prajwalch.torrentsearch.provider.CategoryMapping
 import com.prajwalch.torrentsearch.provider.LatestTorrentsProvider
 import com.prajwalch.torrentsearch.provider.SearchProvider
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TopTorrentsProvider
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
-import com.prajwalch.torrentsearch.util.CategoryMapper
-import com.prajwalch.torrentsearch.util.CategoryMapping
 import com.prajwalch.torrentsearch.util.TorrentDateParser
 import com.prajwalch.torrentsearch.util.TorrentUtils
 
@@ -29,50 +29,40 @@ class Rutor(private val networkClient: NetworkClient) :
     override val id = "rutorinfo"
     override val name = "Rutor"
     override val url = "https://rutor.info"
-    override val supportedCategories = setOf(
-        Category.Anime,
-        Category.Apps,
-        Category.Books,
-        Category.Games,
-        Category.Movies,
-        Category.Music,
-        Category.Other,
-        Category.Series,
-    )
-    override val enabledByDefault = false
-
-    private val categoryMapper = CategoryMapper(
+    override val supportedCategories = SearchProviderCategories(
         listOf(
-            CategoryMapping(id = "10", category = Category.Anime, defaultSearchParam = true),
+            CategoryMapping(id = "10", category = Category.Anime),
             CategoryMapping(id = "anime", category = Category.Anime),
-            CategoryMapping(id = "9", category = Category.Apps, defaultSearchParam = true),
+            CategoryMapping(id = "9", category = Category.Apps),
             CategoryMapping(id = "soft", category = Category.Apps),
-            CategoryMapping(id = "11", category = Category.Books, defaultSearchParam = true),
+            CategoryMapping(id = "11", category = Category.Books),
             CategoryMapping(id = "knigi", category = Category.Books),
-            CategoryMapping(id = "8", category = Category.Games, defaultSearchParam = true),
+            CategoryMapping(id = "8", category = Category.Games),
             CategoryMapping(id = "games", category = Category.Games),
-            CategoryMapping(id = "1", category = Category.Movies, defaultSearchParam = true),
+            CategoryMapping(id = "1", category = Category.Movies),
             CategoryMapping(id = "kino", category = Category.Movies),
             CategoryMapping(id = "nashe_kino", category = Category.Movies),
             CategoryMapping(id = "multiki", category = Category.Movies),
-            CategoryMapping(id = "2", category = Category.Music, defaultSearchParam = true),
+            CategoryMapping(id = "2", category = Category.Music),
             CategoryMapping(id = "audio", category = Category.Music),
-            CategoryMapping(id = "4", category = Category.Series, defaultSearchParam = true),
+            CategoryMapping(id = "4", category = Category.Series),
             CategoryMapping(id = "seriali", category = Category.Series),
             CategoryMapping(id = "nashi_seriali", category = Category.Series),
             CategoryMapping(id = "tv", category = Category.Series),
-            CategoryMapping(id = "3", category = Category.Other, defaultSearchParam = true),
+            CategoryMapping(id = "3", category = Category.Other),
             CategoryMapping(id = "Other", category = Category.Other),
         )
     )
+    override val enabledByDefault = false
+
     private val resultsPageParser = RutorResultsPageParser(id, name)
-    private val detailsPageParser = RutorDetailsPageParser(categoryMapper)
+    private val detailsPageParser = RutorDetailsPageParser(supportedCategories)
 
     override suspend fun search(query: String, category: Category): List<Torrent> {
         // https://rutor.info/search/<page>/<category>/<match type>/<sort>/sinners
         // match type = 010 (full phrase)
         // sort = 2 (by seeders)
-        val categoryId = categoryMapper.mapCategoryToSearchParam(category) ?: "0"
+        val categoryId = supportedCategories.mapCategoryToFirstId(category) ?: "0"
         val requestUrl = "$url/search/0/$categoryId/010/2/$query"
         val responseHtml = networkClient.getText(requestUrl)
 
@@ -86,7 +76,7 @@ class Rutor(private val networkClient: NetworkClient) :
     override suspend fun getLastestTorrents(category: Category): List<Torrent> {
         // https://rutor.info/browse/0/0/0/0
         // https://rutor.info/browse/<page>/<category>/0/<sort>
-        val categoryId = categoryMapper.mapCategoryToSearchParam(category) ?: "0"
+        val categoryId = supportedCategories.mapCategoryToFirstId(category) ?: "0"
         val requestUrl = "$url/browse/0/$categoryId/0/0"
         val responseHtml = networkClient.getText(requestUrl)
 
@@ -175,7 +165,7 @@ private class RutorResultsPageParser(
     }
 }
 
-private class RutorDetailsPageParser(private val categoryMapper: CategoryMapper) {
+private class RutorDetailsPageParser(private val supportedCategories: SearchProviderCategories) {
     private companion object {
         private const val TORRENT_NAME = "div#all > h1"
         private const val DESCRIPTION = "table#details > tbody > tr:nth-child(1) > td:nth-child(2)"
@@ -214,7 +204,7 @@ private class RutorDetailsPageParser(private val categoryMapper: CategoryMapper)
                 ?.selectFirst("a")
                 ?.attr("href")
                 ?.substringAfter('/')
-                ?.let(categoryMapper::mapIdToCategory)
+                ?.let(supportedCategories::mapIdToCategory)
             val uploader = infos["Залил"]?.text()
             val lastChecked = infos["Сидер замечен"]
                 ?.ownText()

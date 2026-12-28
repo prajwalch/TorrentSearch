@@ -5,13 +5,13 @@ import com.prajwalch.torrentsearch.domain.model.MagnetUri
 import com.prajwalch.torrentsearch.domain.model.Torrent
 import com.prajwalch.torrentsearch.domain.model.TorrentDetails
 import com.prajwalch.torrentsearch.network.NetworkClient
+import com.prajwalch.torrentsearch.provider.CategoryMapping
 import com.prajwalch.torrentsearch.provider.LatestTorrentsProvider
 import com.prajwalch.torrentsearch.provider.SearchProvider
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TopTorrentsProvider
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
-import com.prajwalch.torrentsearch.util.CategoryMapper
-import com.prajwalch.torrentsearch.util.CategoryMapping
 import com.prajwalch.torrentsearch.util.TorrentDateParser
 import com.prajwalch.torrentsearch.util.TorrentUtils
 
@@ -32,48 +32,38 @@ class UIndex(private val networkClient: NetworkClient) :
     override val name = "UIndex"
     override val url = "https://uindex.org"
     override val cloudflareSolverUrl = "$url/search.php?search=ubuntu"
-    override val supportedCategories = setOf(
-        Category.Anime,
-        Category.Apps,
-        Category.Games,
-        Category.Movies,
-        Category.Music,
-        Category.Porn,
-        Category.Series,
-        Category.Other,
+    override val supportedCategories = SearchProviderCategories(
+        listOf(
+            CategoryMapping(id = "7", category = Category.Anime),
+            CategoryMapping(id = "Anime", category = Category.Anime),
+            CategoryMapping(id = "5", category = Category.Apps),
+            CategoryMapping(id = "Apps", category = Category.Apps),
+            CategoryMapping(id = "3", category = Category.Games),
+            CategoryMapping(id = "Games", category = Category.Games),
+            CategoryMapping(id = "1", category = Category.Movies),
+            CategoryMapping(id = "Movies", category = Category.Movies),
+            CategoryMapping(id = "4", category = Category.Music),
+            CategoryMapping(id = "Music", category = Category.Music),
+            CategoryMapping(id = "6", category = Category.Porn),
+            CategoryMapping(id = "XXX", category = Category.Porn),
+            CategoryMapping(id = "2", category = Category.Series),
+            CategoryMapping(id = "TV", category = Category.Series),
+            CategoryMapping(id = "8", category = Category.Other),
+            CategoryMapping(id = "Other", category = Category.Other),
+        )
     )
     override val isCloudflareProtected = true
     override val enabledByDefault = true
 
-    private val categoryMapper = CategoryMapper(
-        listOf(
-            CategoryMapping(id = "7", category = Category.Anime, defaultSearchParam = true),
-            CategoryMapping(id = "Anime", category = Category.Anime),
-            CategoryMapping(id = "5", category = Category.Apps, defaultSearchParam = true),
-            CategoryMapping(id = "Apps", category = Category.Apps),
-            CategoryMapping(id = "3", category = Category.Games, defaultSearchParam = true),
-            CategoryMapping(id = "Games", category = Category.Games),
-            CategoryMapping(id = "1", category = Category.Movies, defaultSearchParam = true),
-            CategoryMapping(id = "Movies", category = Category.Movies),
-            CategoryMapping(id = "4", category = Category.Music, defaultSearchParam = true),
-            CategoryMapping(id = "Music", category = Category.Music),
-            CategoryMapping(id = "6", category = Category.Porn, defaultSearchParam = true),
-            CategoryMapping(id = "XXX", category = Category.Porn),
-            CategoryMapping(id = "2", category = Category.Series, defaultSearchParam = true),
-            CategoryMapping(id = "TV", category = Category.Series),
-            CategoryMapping(id = "8", category = Category.Other, defaultSearchParam = true),
-            CategoryMapping(id = "Other", category = Category.Other),
-        )
-    )
-    private val resultsPageParser = UIndexResultsPageParser(id, name, categoryMapper)
-    private val detailsPageParser = UIndexDetailsPageParser(categoryMapper)
+    private val resultsPageParser = UIndexResultsPageParser(id, name, supportedCategories)
+    private val detailsPageParser = UIndexDetailsPageParser(supportedCategories)
 
     override suspend fun search(query: String, category: Category): List<Torrent> {
         val requestUrl = buildString {
             append(url)
             append("/search.php")
             append("?search=$query")
-            append("&c=${categoryMapper.mapCategoryToSearchParam(category) ?: "0"}")
+            append("&c=${supportedCategories.mapCategoryToFirstId(category) ?: "0"}")
         }
         val responseHtml = networkClient.getText(url = requestUrl)
 
@@ -89,7 +79,7 @@ class UIndex(private val networkClient: NetworkClient) :
         val requestUrl = buildString {
             append(url)
             append("/search.php")
-            val categoryId = categoryMapper.mapCategoryToSearchParam(category) ?: "0"
+            val categoryId = supportedCategories.mapCategoryToFirstId(category) ?: "0"
             append("?c=$categoryId")
         }
         val responseHtml = networkClient.getText(requestUrl)
@@ -102,7 +92,7 @@ class UIndex(private val networkClient: NetworkClient) :
             append(url)
             append("/top.php")
             append("?t=24h")
-            val categoryId = categoryMapper.mapCategoryToSearchParam(category) ?: "0"
+            val categoryId = supportedCategories.mapCategoryToFirstId(category) ?: "0"
             append("&c=$categoryId")
         }
         val responseHtml = networkClient.getText(requestUrl)
@@ -114,7 +104,7 @@ class UIndex(private val networkClient: NetworkClient) :
 private class UIndexResultsPageParser(
     private val providerId: SearchProviderId,
     private val providerName: String,
-    private val categoryMapper: CategoryMapper,
+    private val supportedCategories: SearchProviderCategories,
 ) {
     suspend fun parse(html: String, pageUrl: String): List<Torrent> =
         withContext(Dispatchers.Default) {
@@ -136,7 +126,7 @@ private class UIndexResultsPageParser(
             ?.let(TorrentDateParser::tryParseRelative)
         val category = listItem.selectFirst(CATEGORY)
             ?.ownText()
-            ?.let(categoryMapper::mapIdToCategory)
+            ?.let(supportedCategories::mapIdToCategory)
         val detailsPageUrl = listItem.selectFirst(DETAILS_PAGE_URL)?.attr("abs:href")
 
         val torrentRemoteId = detailsPageUrl?.takeLastWhile { it != '=' }
@@ -173,7 +163,7 @@ private class UIndexResultsPageParser(
     }
 }
 
-private class UIndexDetailsPageParser(private val categoryMapper: CategoryMapper) {
+private class UIndexDetailsPageParser(private val supportedCategories: SearchProviderCategories) {
     private companion object {
         private const val NAME = ".dt-title"
         private const val SIZE =
@@ -213,7 +203,7 @@ private class UIndexDetailsPageParser(private val categoryMapper: CategoryMapper
                 ?.let(::parseDate)
             val category = html.selectFirst(CATEGORY)
                 ?.ownText()
-                ?.let(categoryMapper::mapIdToCategory)
+                ?.let(supportedCategories::mapIdToCategory)
             val lastChecked = html.selectFirst(PEERS_UPDATED)
                 ?.text()
                 ?.takeIf { it.isNotBlank() }

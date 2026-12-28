@@ -5,9 +5,11 @@ import com.prajwalch.torrentsearch.domain.model.MagnetUri
 import com.prajwalch.torrentsearch.domain.model.Torrent
 import com.prajwalch.torrentsearch.domain.model.TorrentDetails
 import com.prajwalch.torrentsearch.network.NetworkClient
+import com.prajwalch.torrentsearch.provider.CategoryMapping
 import com.prajwalch.torrentsearch.provider.LatestTorrentsProvider
 import com.prajwalch.torrentsearch.provider.MagnetUriProvider
 import com.prajwalch.torrentsearch.provider.SearchProvider
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TopTorrentsProvider
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
@@ -29,31 +31,23 @@ class Torrentz(private val networkClient: NetworkClient) :
     override val id = "torrentz"
     override val name = "Torrentz"
     override val url = "https://torrentz2.nz"
-    override val supportedCategories = setOf(
-        Category.Other,
-        Category.Movies,
-        Category.Series,
-        Category.Anime,
-        Category.Apps,
-        Category.Games,
-        Category.Music,
-        Category.Books,
-        Category.Porn,
+    override val supportedCategories = SearchProviderCategories(
+        listOf(
+            CategoryMapping(id = "1", category = Category.Other),
+            CategoryMapping(id = "2", category = Category.Movies),
+            CategoryMapping(id = "3", category = Category.Series),
+            CategoryMapping(id = "4", category = Category.Anime),
+            CategoryMapping(id = "5", category = Category.Apps),
+            CategoryMapping(id = "6", category = Category.Games),
+            CategoryMapping(id = "7", category = Category.Music),
+            CategoryMapping(id = "9", category = Category.Books),
+            CategoryMapping(id = "10", category = Category.Porn),
+        )
     )
     override val enabledByDefault = false
 
-    private val categoryMap = mapOf(
-        Category.Other to 1,
-        Category.Movies to 2,
-        Category.Series to 3,
-        Category.Anime to 4,
-        Category.Apps to 5,
-        Category.Games to 6,
-        Category.Music to 7,
-        Category.Books to 9,
-        Category.Porn to 10,
-    )
-    private val resultsPageParser = TorrentzResultsPageParser(id, name)
+    private val resultsPageParser = TorrentzResultsPageParser(id, name, supportedCategories)
+    private val detailsPageParser = TorrentzDetailsPageParser(supportedCategories)
 
     override suspend fun search(query: String, category: Category): List<Torrent> {
         val requestUrl = buildString {
@@ -62,7 +56,7 @@ class Torrentz(private val networkClient: NetworkClient) :
             append("?q=$query")
 
             if (category != Category.All) {
-                categoryMap[category]?.let { categoryId ->
+                supportedCategories.mapCategoryToFirstId(category)?.let { categoryId ->
                     append("&category=$categoryId")
                 }
             }
@@ -78,7 +72,7 @@ class Torrentz(private val networkClient: NetworkClient) :
             append("/latest")
 
             if (category != Category.All) {
-                categoryMap[category]?.let { categoryId ->
+                supportedCategories.mapCategoryToFirstId(category)?.let { categoryId ->
                     append("?category=$categoryId")
                 }
             }
@@ -94,7 +88,7 @@ class Torrentz(private val networkClient: NetworkClient) :
             append("/trending")
 
             if (category != Category.All) {
-                categoryMap[category]?.let { categoryId ->
+                supportedCategories.mapCategoryToFirstId(category)?.let { categoryId ->
                     append("?category=$categoryId")
                 }
             }
@@ -106,19 +100,20 @@ class Torrentz(private val networkClient: NetworkClient) :
 
     override suspend fun getMagnetUri(url: String): String {
         val detailsPageHtml = networkClient.getText(url)
-        return TorrentzDetailsPageParser.extractMagnetUri(detailsPageHtml)
+        return detailsPageParser.extractMagnetUri(detailsPageHtml)
             ?: error("Failed to retrieve magnet URI from '$url'")
     }
 
     override suspend fun getDetails(detailsPageUrl: String): TorrentDetails? {
         val responseHtml = networkClient.getText(detailsPageUrl)
-        return TorrentzDetailsPageParser.parse(html = responseHtml, pageUrl = detailsPageUrl)
+        return detailsPageParser.parse(html = responseHtml, pageUrl = detailsPageUrl)
     }
 }
 
 private class TorrentzResultsPageParser(
     private val providerId: SearchProviderId,
     private val providerName: String,
+    private val supportedCategories: SearchProviderCategories,
 ) {
     private companion object {
         private const val LIST_ITEM = "div.results > dl"
@@ -171,7 +166,8 @@ private class TorrentzResultsPageParser(
             ?.ownText()
             ?.trim()
             ?.removePrefix("» ")
-            ?.let(::categoryFromRaw)
+            ?.let(::categoryIdFromRaw)
+            ?.let(supportedCategories::mapIdToCategory)
 
         return Torrent(
             id = torrentId,
@@ -187,27 +183,31 @@ private class TorrentzResultsPageParser(
         )
     }
 
-    private fun categoryFromRaw(raw: String): Category = when {
-        raw.startsWith("Anime") -> Category.Anime
-        raw.startsWith("Other") -> Category.Other
-        raw.startsWith("Softwares") -> Category.Apps
-        raw.startsWith("Music") -> Category.Music
-        raw.startsWith("Games") -> Category.Games
-        raw == "Movies" -> Category.Movies
-        raw == "TV" -> Category.Series
-        else -> Category.Other
+    private fun categoryIdFromRaw(raw: String): String? = when {
+        raw.startsWith("Anime") -> "4"
+        raw.startsWith("Other") -> "1"
+        raw.startsWith("Softwares") -> "5"
+        raw.startsWith("Music") -> "7"
+        raw.startsWith("Games") -> "6"
+        raw == "Movies" -> "2"
+        raw == "TV" -> "3"
+        else -> null
     }
 }
 
-private object TorrentzDetailsPageParser {
-    private const val TORRENT_NAME = "div.download > h2"
-    private const val SIZE_LABEL = "td:containsOwn(Size)"
-    private const val SEEDERS_LABEL = "td:containsOwn(Seeds)"
-    private const val PEERS_LABEL = "td:containsOwn(Leechers)"
-    private const val UPLOAD_DATE_LABEL = "td:containsOwn(Added)"
-    private const val CATEGORY_ID = "div.download > p:last-child > a"
-    private const val MAGNET_URI = """div.download a[href^="magnet:?"]"""
-    private const val FILE_DOWNLOAD_LINK = """div.download a[href^="/dowload/torrent/"]"""
+private class TorrentzDetailsPageParser(
+    private val supportedCategories: SearchProviderCategories,
+) {
+    private companion object {
+        private const val TORRENT_NAME = "div.download > h2"
+        private const val SIZE_LABEL = "td:containsOwn(Size)"
+        private const val SEEDERS_LABEL = "td:containsOwn(Seeds)"
+        private const val PEERS_LABEL = "td:containsOwn(Leechers)"
+        private const val UPLOAD_DATE_LABEL = "td:containsOwn(Added)"
+        private const val CATEGORY_ID = "div.download > p:last-child > a"
+        private const val MAGNET_URI = """div.download a[href^="magnet:?"]"""
+        private const val FILE_DOWNLOAD_LINK = """div.download a[href^="/dowload/torrent/"]"""
+    }
 
     suspend fun parse(html: String, pageUrl: String): TorrentDetails? =
         withContext(Dispatchers.Default) {
@@ -230,8 +230,7 @@ private object TorrentzDetailsPageParser {
             val category = html.selectFirst(CATEGORY_ID)
                 ?.attr("href")
                 ?.takeLastWhile { it != '=' }
-                ?.toIntOrNull()
-                ?.let(::categoryFromId)
+                ?.let(supportedCategories::mapIdToCategory)
             val fileDownloadLink = html.selectFirst(FILE_DOWNLOAD_LINK)?.attr("abs:href")
 
             TorrentDetails(
@@ -246,19 +245,6 @@ private object TorrentzDetailsPageParser {
                 fileDownloadLink = fileDownloadLink,
             )
         }
-
-    private fun categoryFromId(id: Int): Category = when (id) {
-        1 -> Category.Other
-        2 -> Category.Movies
-        3 -> Category.Series
-        4 -> Category.Anime
-        5 -> Category.Apps
-        6 -> Category.Games
-        7 -> Category.Music
-        9 -> Category.Books
-        10 -> Category.Porn
-        else -> Category.Other
-    }
 
     suspend fun extractMagnetUri(detailsPageHtml: String): String? =
         withContext(Dispatchers.Default) {

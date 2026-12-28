@@ -6,13 +6,13 @@ import com.prajwalch.torrentsearch.domain.model.MagnetUri
 import com.prajwalch.torrentsearch.domain.model.Torrent
 import com.prajwalch.torrentsearch.domain.model.TorrentDetails
 import com.prajwalch.torrentsearch.network.NetworkClient
+import com.prajwalch.torrentsearch.provider.CategoryMapping
 import com.prajwalch.torrentsearch.provider.LatestTorrentsProvider
 import com.prajwalch.torrentsearch.provider.SearchProvider
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TopTorrentsProvider
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
-import com.prajwalch.torrentsearch.util.CategoryMapper
-import com.prajwalch.torrentsearch.util.CategoryMapping
 import com.prajwalch.torrentsearch.util.FileSizeUtils
 import com.prajwalch.torrentsearch.util.TorrentDateParser
 import com.prajwalch.torrentsearch.util.TorrentUtils
@@ -32,36 +32,29 @@ class TokyoToshokan(private val networkClient: NetworkClient) :
     override val name = "TokyoToshokan"
     override val url = "https://tokyotosho.info"
     override val cloudflareSolverUrl = "$url/search.php?terms=one"
-    override val supportedCategories = setOf(
-        Category.Anime,
-        Category.Books,
-        Category.Music,
-        Category.Porn,
-        Category.Other,
-    )
-    override val isCloudflareProtected = true
-    override val enabledByDefault = true
-
-    private val categoryMapper = CategoryMapper(
+    override val supportedCategories = SearchProviderCategories(
         listOf(
-            CategoryMapping(id = "1", category = Category.Anime, defaultSearchParam = true),
+            CategoryMapping(id = "1", category = Category.Anime),
             CategoryMapping(id = "7", category = Category.Anime),
             CategoryMapping(id = "8", category = Category.Anime),
             CategoryMapping(id = "10", category = Category.Anime),
             CategoryMapping(id = "11", category = Category.Anime),
-            CategoryMapping(id = "3", category = Category.Books, defaultSearchParam = true),
-            CategoryMapping(id = "2", category = Category.Music, defaultSearchParam = true),
+            CategoryMapping(id = "3", category = Category.Books),
+            CategoryMapping(id = "2", category = Category.Music),
             CategoryMapping(id = "9", category = Category.Music),
-            CategoryMapping(id = "15", category = Category.Porn, defaultSearchParam = true),
+            CategoryMapping(id = "15", category = Category.Porn),
             CategoryMapping(id = "4", category = Category.Porn),
             CategoryMapping(id = "12", category = Category.Porn),
             CategoryMapping(id = "13", category = Category.Porn),
             CategoryMapping(id = "14", category = Category.Porn),
-            CategoryMapping(id = "5", category = Category.Other, defaultSearchParam = true),
+            CategoryMapping(id = "5", category = Category.Other),
         )
     )
-    private val resultsPageParser = TokyoToshokanResultsPageParser(id, name, categoryMapper)
-    private val detailsPageParser = TokyoToshokanDetailsPageParser(categoryMapper)
+    override val isCloudflareProtected = true
+    override val enabledByDefault = true
+
+    private val resultsPageParser = TokyoToshokanResultsPageParser(id, name, supportedCategories)
+    private val detailsPageParser = TokyoToshokanDetailsPageParser(supportedCategories)
 
     override suspend fun search(query: String, category: Category): List<Torrent> {
         val requestUrl = buildString {
@@ -69,7 +62,7 @@ class TokyoToshokan(private val networkClient: NetworkClient) :
             append("/search.php")
             append("?terms=$query")
             // Type = Anime (1)
-            val categoryId = categoryMapper.mapCategoryToSearchParam(category) ?: "0"
+            val categoryId = supportedCategories.mapCategoryToFirstId(category) ?: "0"
             append("&type=$categoryId")
             // Match query with torrent name.
             append("&searchName=true")
@@ -90,7 +83,7 @@ class TokyoToshokan(private val networkClient: NetworkClient) :
             append("/index.php")
 
             if (category != Category.All) {
-                categoryMapper.mapCategoryToSearchParam(category)?.let { append("?cat=$it") }
+                supportedCategories.mapCategoryToFirstId(category)?.let { append("?cat=$it") }
             }
         }
         val responseHtml = networkClient.getText(requestUrl)
@@ -103,10 +96,10 @@ class TokyoToshokan(private val networkClient: NetworkClient) :
     }
 }
 
-internal class TokyoToshokanResultsPageParser(
+private class TokyoToshokanResultsPageParser(
     private val providerId: SearchProviderId,
     private val providerName: String,
-    private val categoryMapper: CategoryMapper,
+    private val supportedCategories: SearchProviderCategories,
 ) {
     suspend fun parse(html: String, pageUrl: String): List<Torrent> =
         withContext(Dispatchers.Default) {
@@ -130,7 +123,7 @@ internal class TokyoToshokanResultsPageParser(
         val category = tr1.selectFirst(CATEGORY)
             ?.attr("href")
             ?.removePrefix("/?cat=")
-            ?.let(categoryMapper::mapIdToCategory)
+            ?.let(supportedCategories::mapIdToCategory)
 
         val (rawSize, rawUploadDate) = tr2.selectFirst(SIZE_AND_UPLOAD_DATE)
             ?.ownText()
@@ -173,7 +166,9 @@ internal class TokyoToshokanResultsPageParser(
     }
 }
 
-private class TokyoToshokanDetailsPageParser(private val categoryMapper: CategoryMapper) {
+private class TokyoToshokanDetailsPageParser(
+    private val supportedCategories: SearchProviderCategories,
+) {
     private companion object {
         private const val INFO_HASH = "#main > div.details > ul > li:nth-child(18)"
         private const val NAME = "#main > div.details > ul > li:nth-child(6) > a"
@@ -211,7 +206,7 @@ private class TokyoToshokanDetailsPageParser(private val categoryMapper: Categor
             val category = html.selectFirst(CATEGORY)
                 ?.attr("href")
                 ?.removePrefix("index.php?cat=")
-                ?.let(categoryMapper::mapIdToCategory)
+                ?.let(supportedCategories::mapIdToCategory)
             val uploader = html.selectFirst(UPLOADER)?.ownText()
 
             TorrentDetails(

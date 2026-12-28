@@ -11,8 +11,10 @@ import com.prajwalch.torrentsearch.extension.getObject
 import com.prajwalch.torrentsearch.extension.getString
 import com.prajwalch.torrentsearch.extension.getUInt
 import com.prajwalch.torrentsearch.network.NetworkClient
+import com.prajwalch.torrentsearch.provider.CategoryMapping
 import com.prajwalch.torrentsearch.provider.LatestTorrentsProvider
 import com.prajwalch.torrentsearch.provider.SearchProvider
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TopTorrentsProvider
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
@@ -33,7 +35,9 @@ class Yts(private val networkClient: NetworkClient) :
     override val id = "ytsmx"
     override val name = "Yts"
     override val url = "https://yts.bz"
-    override val supportedCategories = setOf(Category.Movies)
+    override val supportedCategories = SearchProviderCategories(
+        listOf(CategoryMapping(id = "Movies", category = Category.Movies))
+    )
     override val enabledByDefault = true
 
     private val resultsJsonParser = YtsResultsJsonParser(id, name)

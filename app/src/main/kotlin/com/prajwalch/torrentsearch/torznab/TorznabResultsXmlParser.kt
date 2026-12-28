@@ -4,6 +4,7 @@ import com.prajwalch.torrentsearch.constant.TorrentSearchConstants
 import com.prajwalch.torrentsearch.domain.model.Category
 import com.prajwalch.torrentsearch.domain.model.MagnetUri
 import com.prajwalch.torrentsearch.domain.model.Torrent
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.util.FileSizeUtils
 import com.prajwalch.torrentsearch.util.TorrentDateParser
@@ -24,6 +25,7 @@ import org.jsoup.parser.Parser
 class TorznabResultsXmlParser(
     private val providerId: SearchProviderId,
     private val providerName: String,
+    private val supportedCategories: SearchProviderCategories,
 ) {
     private companion object {
         private const val ITEM = "channel > item"
@@ -66,7 +68,7 @@ class TorznabResultsXmlParser(
         val seeders = item.selectFirst(SEEDERS_ATTR)?.attr("value")?.toUIntOrNull()
         val peers = item.selectFirst(PEERS_ATTR)?.attr("value")?.toUIntOrNull()
         val uploadDate = item.selectFirst(PUB_DATE)?.ownText()?.let(TorrentDateParser::parseRFC1123)
-        val category = extractAndInferCategory(item)
+        val category = extractAndMapCategory(item)
         val detailsPageUrl = item.selectFirst(COMMENTS)?.ownText()
         val fileDownloadLink = extractFileDownloadLink(item)
 
@@ -113,15 +115,14 @@ class TorznabResultsXmlParser(
             ?.let(FileSizeUtils::formatBytes)
     }
 
-    private fun extractAndInferCategory(item: Element): Category? {
+    private fun extractAndMapCategory(item: Element): Category? {
         return item.select(CATEGORY_ATTR)
             .mapNotNull {
                 it.attr("value")
-                    .toInt()
-                    .takeIf { id -> id > TorznabConstants.CUSTOM_CATEGORY_RANGE_START }
+                    .takeIf { id -> id.toInt() > TorznabConstants.CUSTOM_CATEGORY_RANGE_START }
             }
             .maxOrNull()
-            ?.let(TorznabCategoryMapper::getCategoryFromId)
+            ?.let(supportedCategories::mapIdToCategory)
     }
 
     private fun extractFileDownloadLink(item: Element): String? {

@@ -51,7 +51,8 @@ interface SearchProvider {
      * category-based search. If neither, assign a set with a single
      * [Category.Other].
      */
-    val supportedCategories: Set<Category> get() = emptySet()
+    val supportedCategories: SearchProviderCategories
+        get() = SearchProviderCategories(emptyList())
 
     /**
      * Indicates whether the provider is Cloudflare-protected.

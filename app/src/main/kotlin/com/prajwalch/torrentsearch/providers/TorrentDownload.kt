@@ -5,13 +5,13 @@ import com.prajwalch.torrentsearch.domain.model.MagnetUri
 import com.prajwalch.torrentsearch.domain.model.Torrent
 import com.prajwalch.torrentsearch.domain.model.TorrentDetails
 import com.prajwalch.torrentsearch.network.NetworkClient
+import com.prajwalch.torrentsearch.provider.CategoryMapping
 import com.prajwalch.torrentsearch.provider.LatestTorrentsProvider
 import com.prajwalch.torrentsearch.provider.SearchProvider
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TopTorrentsProvider
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
-import com.prajwalch.torrentsearch.util.CategoryMapper
-import com.prajwalch.torrentsearch.util.CategoryMapping
 import com.prajwalch.torrentsearch.util.TorrentDateParser
 import com.prajwalch.torrentsearch.util.TorrentUtils
 
@@ -29,20 +29,7 @@ class TorrentDownload(private val networkClient: NetworkClient) :
     override val id = "torrentdownloadinfo"
     override val name = "TorrentDownload"
     override val url = "https://torrentdownload.info"
-    override val supportedCategories = setOf(
-        Category.Anime,
-        Category.Apps,
-        Category.Books,
-        Category.Games,
-        Category.Movies,
-        Category.Music,
-        Category.Porn,
-        Category.Series,
-        Category.Other,
-    )
-    override val enabledByDefault = false
-
-    private val categoryMapper = CategoryMapper(
+    override val supportedCategories = SearchProviderCategories(
         listOf(
             CategoryMapping(id = "Adult", category = Category.Porn),
             CategoryMapping(id = "AdultPornHDVideo", category = Category.Porn),
@@ -99,8 +86,10 @@ class TorrentDownload(private val networkClient: NetworkClient) :
             CategoryMapping(id = "XXXVideo", category = Category.Porn),
         )
     )
-    private val resultsPageParser = TorrentDownloadResultsParser(id, name, categoryMapper)
-    private val detailsPageParser = TorrentDownloadDetailsPageParser(categoryMapper)
+    override val enabledByDefault = false
+
+    private val resultsPageParser = TorrentDownloadResultsParser(id, name, supportedCategories)
+    private val detailsPageParser = TorrentDownloadDetailsPageParser(supportedCategories)
 
     override suspend fun search(query: String, category: Category): List<Torrent> {
         val requestUrl = buildString {
@@ -136,7 +125,7 @@ class TorrentDownload(private val networkClient: NetworkClient) :
 private class TorrentDownloadResultsParser(
     private val providerId: SearchProviderId,
     private val providerName: String,
-    private val categoryMapper: CategoryMapper,
+    private val supportedCategories: SearchProviderCategories,
 ) {
     suspend fun parse(html: String, pageUrl: String): List<Torrent> =
         withContext(Dispatchers.Default) {
@@ -169,7 +158,7 @@ private class TorrentDownloadResultsParser(
         val category = listItem.selectFirst(CATEGORY)
             ?.ownText()
             ?.replace(regex = Regex("[^A-Za-z]+"), "")
-            ?.let(categoryMapper::mapIdToCategory)
+            ?.let(supportedCategories::mapIdToCategory)
 
         return Torrent(
             id = torrentId,
@@ -197,7 +186,9 @@ private class TorrentDownloadResultsParser(
     }
 }
 
-private class TorrentDownloadDetailsPageParser(private val categoryMapper: CategoryMapper) {
+private class TorrentDownloadDetailsPageParser(
+    private val supportedCategories: SearchProviderCategories,
+) {
     private companion object {
         private const val TORRENT_INFO_TABLE_BODY = "table.torrentinfo > tbody"
         private const val TORRENT_NAME =
@@ -236,7 +227,7 @@ private class TorrentDownloadDetailsPageParser(private val categoryMapper: Categ
             ?.let { TorrentDateParser.parse(date = it, format = "d MMMM yyyy") }
         val category = html.selectFirst(CATEGORY)?.ownText()
             ?.replace(regex = Regex("[^A-Za-z]+"), "")
-            ?.let(categoryMapper::mapIdToCategory)
+            ?.let(supportedCategories::mapIdToCategory)
         val fileDownloadLink = html.selectFirst(FILE_DOWNLOAD_LINK)?.attr("href")
 
         TorrentDetails(

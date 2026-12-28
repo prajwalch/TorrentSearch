@@ -10,11 +10,11 @@ import com.prajwalch.torrentsearch.extension.getLong
 import com.prajwalch.torrentsearch.extension.getObject
 import com.prajwalch.torrentsearch.extension.getString
 import com.prajwalch.torrentsearch.network.NetworkClient
+import com.prajwalch.torrentsearch.provider.CategoryMapping
 import com.prajwalch.torrentsearch.provider.SearchProvider
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
-import com.prajwalch.torrentsearch.util.CategoryMapper
-import com.prajwalch.torrentsearch.util.CategoryMapping
 import com.prajwalch.torrentsearch.util.FileSizeUtils
 import com.prajwalch.torrentsearch.util.TorrentDateParser
 import com.prajwalch.torrentsearch.util.TorrentUtils
@@ -29,24 +29,18 @@ class InternetArchive(private val networkClient: NetworkClient) :
     override val id = "internetarchive"
     override val name = "InternetArchive"
     override val url = "https://archive.org"
-    override val supportedCategories = setOf(
-        Category.Apps,
-        Category.Books,
-        Category.Movies,
-        Category.Other,
+    override val supportedCategories = SearchProviderCategories(
+        listOf(
+            CategoryMapping(id = "software", category = Category.Apps),
+            CategoryMapping(id = "texts", category = Category.Books),
+            CategoryMapping(id = "movies", category = Category.Movies),
+            CategoryMapping(id = "other", category = Category.Other),
+        )
     )
     override val enabledByDefault = false
 
-    private val categoryMapper = CategoryMapper(
-        listOf(
-            CategoryMapping(id = "software", category = Category.Apps, defaultSearchParam = true),
-            CategoryMapping(id = "texts", category = Category.Books, defaultSearchParam = true),
-            CategoryMapping(id = "movies", category = Category.Movies, defaultSearchParam = true),
-            CategoryMapping(id = "other", category = Category.Other, defaultSearchParam = true),
-        )
-    )
-    private val resultsJsonParser = IAResultsJsonParser(id, name, url, categoryMapper)
-    private val metadataJsonParser = IAMetadataJsonParser(categoryMapper)
+    private val resultsJsonParser = IAResultsJsonParser(id, name, url, supportedCategories)
+    private val metadataJsonParser = IAMetadataJsonParser(supportedCategories)
 
     override suspend fun search(query: String, category: Category): List<Torrent> {
         val requestUrl = buildString {
@@ -74,7 +68,7 @@ class InternetArchive(private val networkClient: NetworkClient) :
     }
 
     private fun StringBuilder.appendCategory(category: Category) {
-        val categoryId = categoryMapper.mapCategoryToSearchParam(category) ?: return
+        val categoryId = supportedCategories.mapCategoryToFirstId(category) ?: return
 
         this.append("%20AND%20")
         this.append("mediatype:%28")
@@ -87,7 +81,7 @@ private class IAResultsJsonParser(
     private val providerId: SearchProviderId,
     private val providerName: String,
     private val providerUrl: String,
-    private val categoryMapper: CategoryMapper,
+    private val supportedCategories: SearchProviderCategories,
 ) {
     suspend fun parse(json: JsonObject): List<Torrent>? = withContext(Dispatchers.Default) {
         json.getObject("response")
@@ -109,7 +103,7 @@ private class IAResultsJsonParser(
 
         val size = obj.getLong("item_size")?.let { FileSizeUtils.formatBytes(it.toFloat()) }
         val uploadDate = obj.getString("publicdate")?.let(TorrentDateParser::parseIso)
-        val category = obj.getString("mediatype")?.let(categoryMapper::mapIdToCategory)
+        val category = obj.getString("mediatype")?.let(supportedCategories::mapIdToCategory)
         val descriptionPageUrl = torrentRemoteId?.let { "$providerUrl/details/$it" }
 
         return Torrent(
@@ -125,7 +119,9 @@ private class IAResultsJsonParser(
     }
 }
 
-private class IAMetadataJsonParser(private val categoryMapper: CategoryMapper) {
+private class IAMetadataJsonParser(
+    private val supportedCategories: SearchProviderCategories,
+) {
     suspend fun parse(json: JsonObject): TorrentDetails? = withContext(Dispatchers.Default) {
         val lastChecked = json.getLong("item_last_updated")
             ?.let(TorrentDateParser::epochSecondToInstant)
@@ -137,7 +133,7 @@ private class IAMetadataJsonParser(private val categoryMapper: CategoryMapper) {
             ?.let { TorrentDateParser.parse(date = it, format = "yyyy-MM-dd HH:mm:ss") }
         val uploader = metadataObj.getString("uploader")
         val description = metadataObj.getString("description")
-        val category = metadataObj.getString("metadata")?.let(categoryMapper::mapIdToCategory)
+        val category = metadataObj.getString("metadata")?.let(supportedCategories::mapIdToCategory)
 
         val torrentObj = json.getArray("files")
             ?.map { it.asObject() }

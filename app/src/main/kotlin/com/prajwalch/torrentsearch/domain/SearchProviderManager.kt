@@ -408,7 +408,7 @@ private fun SearchProvider.toSearchProviderInfo(
     name = this.name,
     url = this.url,
     cloudflareSolverUrl = this.cloudflareSolverUrl,
-    supportedCategories = this.supportedCategories,
+    supportedCategories = this.supportedCategories.toSortedSet(),
     lockStatus = lockStatus,
     isUnsafe = this.isUnsafe,
     isEnabled = isEnabled,

@@ -5,9 +5,11 @@ import com.prajwalch.torrentsearch.domain.model.MagnetUri
 import com.prajwalch.torrentsearch.domain.model.Torrent
 import com.prajwalch.torrentsearch.domain.model.TorrentDetails
 import com.prajwalch.torrentsearch.network.NetworkClient
+import com.prajwalch.torrentsearch.provider.CategoryMapping
 import com.prajwalch.torrentsearch.provider.LatestTorrentsProvider
 import com.prajwalch.torrentsearch.provider.MagnetUriProvider
 import com.prajwalch.torrentsearch.provider.SearchProvider
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
 import com.prajwalch.torrentsearch.util.TorrentDateParser
@@ -27,7 +29,9 @@ class AudioBookBay(private val networkClient: NetworkClient) :
     override val id = "audiobookbay"
     override val name = "AudioBookBay"
     override val url = "https://audiobookbay.lu"
-    override val supportedCategories = setOf(Category.Books)
+    override val supportedCategories = SearchProviderCategories(
+        listOf(CategoryMapping(id = "Books", category = Category.Books))
+    )
     override val enabledByDefault = false
 
     private val resultsPageParser = AudioBookBayResultsPageParser(id, name)

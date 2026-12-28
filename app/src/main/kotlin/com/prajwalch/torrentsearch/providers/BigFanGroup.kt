@@ -5,14 +5,14 @@ import com.prajwalch.torrentsearch.domain.model.MagnetUri
 import com.prajwalch.torrentsearch.domain.model.Torrent
 import com.prajwalch.torrentsearch.domain.model.TorrentDetails
 import com.prajwalch.torrentsearch.network.NetworkClient
+import com.prajwalch.torrentsearch.provider.CategoryMapping
 import com.prajwalch.torrentsearch.provider.LatestTorrentsProvider
 import com.prajwalch.torrentsearch.provider.MagnetUriProvider
 import com.prajwalch.torrentsearch.provider.SearchProvider
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TopTorrentsProvider
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
-import com.prajwalch.torrentsearch.util.CategoryMapper
-import com.prajwalch.torrentsearch.util.CategoryMapping
 import com.prajwalch.torrentsearch.util.TorrentDateParser
 import com.prajwalch.torrentsearch.util.TorrentUtils
 
@@ -31,21 +31,9 @@ class BigFanGroup(private val networkClient: NetworkClient) :
     override val id = "bigfangroup"
     override val name = "BigFANGroup"
     override val url = "https://bigfangroup.org"
-    override val supportedCategories =
-        setOf(
-            Category.Apps,
-            Category.Books,
-            Category.Games,
-            Category.Movies,
-            Category.Other,
-            Category.Porn,
-            Category.Series,
-        )
-    override val enabledByDefault = false
-
-    private val categoryMapper = CategoryMapper(
+    override val supportedCategories = SearchProviderCategories(
         listOf(
-            CategoryMapping(id = "0", category = Category.Movies, defaultSearchParam = true),
+            CategoryMapping(id = "0", category = Category.Movies),
             CategoryMapping(id = "13", category = Category.Movies),
             CategoryMapping(id = "14", category = Category.Movies),
             CategoryMapping(id = "15", category = Category.Movies),
@@ -70,7 +58,7 @@ class BigFanGroup(private val networkClient: NetworkClient) :
             CategoryMapping(id = "51", category = Category.Movies),
             CategoryMapping(id = "52", category = Category.Movies),
             CategoryMapping(id = "53", category = Category.Movies),
-            CategoryMapping(id = "11", category = Category.Series, defaultSearchParam = true),
+            CategoryMapping(id = "11", category = Category.Series),
             CategoryMapping(id = "12", category = Category.Series),
             CategoryMapping(id = "25", category = Category.Series),
             CategoryMapping(id = "32", category = Category.Series),
@@ -84,22 +72,24 @@ class BigFanGroup(private val networkClient: NetworkClient) :
             CategoryMapping(id = "46", category = Category.Music),
             CategoryMapping(id = "54", category = Category.Music),
             CategoryMapping(id = "55", category = Category.Music),
-            CategoryMapping(id = "5", category = Category.Games, defaultSearchParam = true),
-            CategoryMapping(id = "38", category = Category.Books, defaultSearchParam = true),
-            CategoryMapping(id = "1", category = Category.Apps, defaultSearchParam = true),
-            CategoryMapping(id = "42", category = Category.Porn, defaultSearchParam = true),
-            CategoryMapping(id = "9", category = Category.Other, defaultSearchParam = true),
+            CategoryMapping(id = "5", category = Category.Games),
+            CategoryMapping(id = "38", category = Category.Books),
+            CategoryMapping(id = "1", category = Category.Apps),
+            CategoryMapping(id = "42", category = Category.Porn),
+            CategoryMapping(id = "9", category = Category.Other),
         )
     )
-    private val resultsPageParser = BigFanGroupResultsPageParser(id, name, categoryMapper)
-    private val detailsPageParser = BigFanGroupDetailsPageParser(categoryMapper)
+    override val enabledByDefault = false
+
+    private val resultsPageParser = BigFanGroupResultsPageParser(id, name, supportedCategories)
+    private val detailsPageParser = BigFanGroupDetailsPageParser(supportedCategories)
 
     override suspend fun search(query: String, category: Category): List<Torrent> {
         val requestUrl = buildString {
             append(url)
             append("/browse.php")
             append("?search=$query")
-            append("&cat=${categoryMapper.mapCategoryToSearchParam(category) ?: "0"}")
+            append("&cat=${supportedCategories.mapCategoryToFirstId(category) ?: "0"}")
         }
         val responseHtml = networkClient.getText(requestUrl)
 
@@ -111,7 +101,7 @@ class BigFanGroup(private val networkClient: NetworkClient) :
             append(url)
             append("/browse.php")
             append("?search=")
-            append("&cat=${categoryMapper.mapCategoryToSearchParam(category) ?: "0"}")
+            append("&cat=${supportedCategories.mapCategoryToFirstId(category) ?: "0"}")
         }
         val responseHtml = networkClient.getText(requestUrl)
 
@@ -123,7 +113,7 @@ class BigFanGroup(private val networkClient: NetworkClient) :
             append(url)
             append("/browse.php")
             append("?search=")
-            append("&cat=${categoryMapper.mapCategoryToSearchParam(category) ?: "0"}")
+            append("&cat=${supportedCategories.mapCategoryToFirstId(category) ?: "0"}")
             append("&s=seed")
             append("&d=desc")
         }
@@ -147,7 +137,7 @@ class BigFanGroup(private val networkClient: NetworkClient) :
 private class BigFanGroupResultsPageParser(
     private val providerId: SearchProviderId,
     private val providerName: String,
-    private val categoryMapper: CategoryMapper,
+    private val supportedCategories: SearchProviderCategories,
 ) {
     suspend fun parse(html: String, pageUrl: String): List<Torrent> =
         withContext(Dispatchers.Default) {
@@ -171,7 +161,7 @@ private class BigFanGroupResultsPageParser(
         val category = listItem.selectFirst(CATEGORY)
             ?.attr("href")
             ?.takeLastWhile { it != '=' }
-            ?.let(categoryMapper::mapIdToCategory)
+            ?.let(supportedCategories::mapIdToCategory)
 
         return Torrent(
             id = torrentId,
@@ -200,7 +190,9 @@ private class BigFanGroupResultsPageParser(
     }
 }
 
-private class BigFanGroupDetailsPageParser(private val categoryMapper: CategoryMapper) {
+private class BigFanGroupDetailsPageParser(
+    private val supportedCategories: SearchProviderCategories,
+) {
     private companion object {
         private const val TORRENT_NAME = """h1:has(a[href^="/download.php?id="])"""
         private const val SIZE_LABEL = "td:containsOwn(Размер)"
@@ -237,7 +229,7 @@ private class BigFanGroupDetailsPageParser(private val categoryMapper: CategoryM
             val category = dom.selectFirst(CATEGORY)
                 ?.attr("href")
                 ?.takeLastWhile { it != '=' }
-                ?.let(categoryMapper::mapIdToCategory)
+                ?.let(supportedCategories::mapIdToCategory)
             val fileDownloadLink = dom.selectFirst(FILE_DOWNLOAD_LINK)?.absUrl("href")
             val description = dom.selectFirst(DESCRIPTION)?.html()
             val posterUrl = dom.selectFirst(POSTER_URL)?.absUrl("src")

@@ -5,8 +5,10 @@ import com.prajwalch.torrentsearch.domain.model.MagnetUri
 import com.prajwalch.torrentsearch.domain.model.Torrent
 import com.prajwalch.torrentsearch.domain.model.TorrentDetails
 import com.prajwalch.torrentsearch.network.NetworkClient
+import com.prajwalch.torrentsearch.provider.CategoryMapping
 import com.prajwalch.torrentsearch.provider.MagnetUriProvider
 import com.prajwalch.torrentsearch.provider.SearchProvider
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
 import com.prajwalch.torrentsearch.util.TorrentDateParser
@@ -26,7 +28,9 @@ class Btetree(private val networkClient: NetworkClient) :
     override val name = "BT.etree"
     override val url = "https://bt.etree.org"
     override val cloudflareSolverUrl = "$url/?searchzzz=test&cat=0&incldead=1"
-    override val supportedCategories = setOf(Category.Music)
+    override val supportedCategories = SearchProviderCategories(
+        listOf(CategoryMapping(id = "Music", Category.Music))
+    )
     override val isCloudflareProtected = true
     override val enabledByDefault = false
 

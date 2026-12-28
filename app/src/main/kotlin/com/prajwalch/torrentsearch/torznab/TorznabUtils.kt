@@ -35,7 +35,8 @@ object TorznabUtils {
         val capabilitiesResponseXml = networkClient.getText(requestUrl)
         Log.d(LOG_TAG, "Capabilities fetch succeed. Attempting to parse it")
 
-        val capabilities = TorznabCapabilitiesXmlParser.parse(capabilitiesResponseXml)
+        val capabilitiesXmlParser = TorznabCapabilitiesXmlParser()
+        val capabilities = capabilitiesXmlParser.parse(capabilitiesResponseXml)
         Log.d(LOG_TAG, "Capabilities parse succeed. Returning it")
 
         return capabilities.supportedCategories

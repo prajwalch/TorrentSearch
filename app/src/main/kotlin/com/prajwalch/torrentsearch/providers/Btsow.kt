@@ -10,7 +10,9 @@ import com.prajwalch.torrentsearch.extension.getLong
 import com.prajwalch.torrentsearch.extension.getObject
 import com.prajwalch.torrentsearch.extension.getString
 import com.prajwalch.torrentsearch.network.NetworkClient
+import com.prajwalch.torrentsearch.provider.CategoryMapping
 import com.prajwalch.torrentsearch.provider.SearchProvider
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
 import com.prajwalch.torrentsearch.util.FileSizeUtils
@@ -28,7 +30,9 @@ class Btsow(private val networkClient: NetworkClient) : SearchProvider, TorrentD
     override val id = "btsow"
     override val name = "Btsow"
     override val url = "https://btsow.live"
-    override val supportedCategories = setOf(Category.Other)
+    override val supportedCategories = SearchProviderCategories(
+        listOf(CategoryMapping(id = "Other", Category.Other))
+    )
     override val enabledByDefault = false
 
     private val resultsJsonParser = BtsowResultsJsonParser(id, name, url)

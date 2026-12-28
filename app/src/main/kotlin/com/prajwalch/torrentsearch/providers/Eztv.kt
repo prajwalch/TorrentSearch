@@ -5,7 +5,9 @@ import com.prajwalch.torrentsearch.domain.model.MagnetUri
 import com.prajwalch.torrentsearch.domain.model.Torrent
 import com.prajwalch.torrentsearch.domain.model.TorrentDetails
 import com.prajwalch.torrentsearch.network.NetworkClient
+import com.prajwalch.torrentsearch.provider.CategoryMapping
 import com.prajwalch.torrentsearch.provider.SearchProvider
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
 import com.prajwalch.torrentsearch.util.TorrentDateParser
@@ -23,7 +25,9 @@ class Eztv(private val networkClient: NetworkClient) : SearchProvider, TorrentDe
     override val name = "Eztv"
     override val url = "https://eztvx.to"
     override val cloudflareSolverUrl = "$url/home"
-    override val supportedCategories = setOf(Category.Series)
+    override val supportedCategories = SearchProviderCategories(
+        listOf(CategoryMapping(id = "Series", Category.Series))
+    )
     override val isCloudflareProtected = true
     override val enabledByDefault = true
 

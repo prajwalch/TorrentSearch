@@ -5,7 +5,9 @@ import com.prajwalch.torrentsearch.domain.model.MagnetUri
 import com.prajwalch.torrentsearch.domain.model.Torrent
 import com.prajwalch.torrentsearch.domain.model.TorrentDetails
 import com.prajwalch.torrentsearch.network.NetworkClient
+import com.prajwalch.torrentsearch.provider.CategoryMapping
 import com.prajwalch.torrentsearch.provider.SearchProvider
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
 import com.prajwalch.torrentsearch.util.TorrentDateParser
@@ -23,7 +25,9 @@ class TorrentKitty(private val networkClient: NetworkClient) :
     override val id = "torrentkitty"
     override val name = "TorrentKitty"
     override val url = "https://torrentkitty.tv"
-    override val supportedCategories = setOf(Category.Other)
+    override val supportedCategories = SearchProviderCategories(
+        listOf(CategoryMapping(id = "Other", category = Category.Other))
+    )
     override val enabledByDefault = false
 
     private val resultsPageParser = TorrentKittyResultsPageParser(id, name)

@@ -5,9 +5,11 @@ import com.prajwalch.torrentsearch.domain.model.MagnetUri
 import com.prajwalch.torrentsearch.domain.model.Torrent
 import com.prajwalch.torrentsearch.domain.model.TorrentDetails
 import com.prajwalch.torrentsearch.network.NetworkClient
+import com.prajwalch.torrentsearch.provider.CategoryMapping
 import com.prajwalch.torrentsearch.provider.LatestTorrentsProvider
 import com.prajwalch.torrentsearch.provider.MagnetUriProvider
 import com.prajwalch.torrentsearch.provider.SearchProvider
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TopTorrentsProvider
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
@@ -29,7 +31,9 @@ class LinuxTracker(private val networkClient: NetworkClient) :
     override val id = "linuxtracker"
     override val name = "LinuxTracker"
     override val url = "https://linuxtracker.org"
-    override val supportedCategories = setOf(Category.Apps)
+    override val supportedCategories = SearchProviderCategories(
+        listOf(CategoryMapping(id = "Apps", category = Category.Apps))
+    )
     override val enabledByDefault = false
 
     private val resultsPageParser = LinuxTrackerResultsPageParser(id, name)

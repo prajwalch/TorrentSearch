@@ -5,8 +5,10 @@ import com.prajwalch.torrentsearch.domain.model.MagnetUri
 import com.prajwalch.torrentsearch.domain.model.Torrent
 import com.prajwalch.torrentsearch.domain.model.TorrentDetails
 import com.prajwalch.torrentsearch.network.NetworkClient
+import com.prajwalch.torrentsearch.provider.CategoryMapping
 import com.prajwalch.torrentsearch.provider.LatestTorrentsProvider
 import com.prajwalch.torrentsearch.provider.SearchProvider
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TopTorrentsProvider
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
@@ -31,7 +33,9 @@ class NekoBT(private val networkClient: NetworkClient) :
     override val id = "nekobt"
     override val name = "NekoBT"
     override val url = "https://nekobt.to"
-    override val supportedCategories = setOf(Category.Anime)
+    override val supportedCategories = SearchProviderCategories(
+        listOf(CategoryMapping(id = "Anime", category = Category.Anime))
+    )
     override val enabledByDefault = false
 
     private val resultsPageParser = NekoBTResultsPageParser(id, name)

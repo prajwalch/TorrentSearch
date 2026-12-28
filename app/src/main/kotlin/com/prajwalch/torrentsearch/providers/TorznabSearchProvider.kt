@@ -6,8 +6,10 @@ import com.prajwalch.torrentsearch.domain.model.Category
 import com.prajwalch.torrentsearch.domain.model.Torrent
 import com.prajwalch.torrentsearch.domain.model.TorznabConfig
 import com.prajwalch.torrentsearch.network.NetworkClient
+import com.prajwalch.torrentsearch.provider.CategoryMapping
 import com.prajwalch.torrentsearch.provider.SearchProvider
-import com.prajwalch.torrentsearch.torznab.TorznabCategoryMapper
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
+import com.prajwalch.torrentsearch.torznab.TorznabCategoryMappings
 import com.prajwalch.torrentsearch.torznab.TorznabFunctions
 import com.prajwalch.torrentsearch.torznab.TorznabResultsXmlParser
 import com.prajwalch.torrentsearch.torznab.TorznabUtils
@@ -20,14 +22,23 @@ class TorznabSearchProvider(
     override val id = config.id
     override val name = config.searchProviderName
     override val url = config.url
-    override val supportedCategories = config.supportedCategories
+    override val supportedCategories = SearchProviderCategories(
+        buildCategoryMappings(config.supportedCategories)
+    )
     override val enabledByDefault = false
 
     /** Log tag for the current config. */
     private val tag = "$BASE_TAG($name)"
 
     /** The XML parser for the response. */
-    private val resultsXmlParser = TorznabResultsXmlParser(providerId = id, providerName = name)
+    private val resultsXmlParser = TorznabResultsXmlParser(
+        providerId = id,
+        providerName = name,
+        supportedCategories = supportedCategories,
+    )
+
+    private fun buildCategoryMappings(categories: Set<Category>): List<CategoryMapping> =
+        TorznabCategoryMappings.filter { it.category in categories }
 
     override suspend fun search(query: String, category: Category): List<Torrent> {
         Log.d(tag, "search")
@@ -42,8 +53,8 @@ class TorznabSearchProvider(
             append("&q=$query")
 
             if (category != Category.All) {
-                val categoriesId = getCategoriesId(category = category)
-                append("&cat=$categoriesId")
+                val categoryIds = getCategoryIds(category)
+                append("&cat=$categoryIds")
             }
         }
 
@@ -53,11 +64,11 @@ class TorznabSearchProvider(
         return resultsXmlParser.parse(responseXml)
     }
 
-    private fun getCategoriesId(category: Category): String? {
+    private fun getCategoryIds(category: Category): String? {
         return if (category == Category.All || category !in config.supportedCategories) {
             null
         } else {
-            TorznabCategoryMapper.getCatParamValue(category)
+            supportedCategories.mapCategoryToAllIds(category).joinToString()
         }
     }
 

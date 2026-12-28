@@ -5,14 +5,14 @@ import com.prajwalch.torrentsearch.domain.model.MagnetUri
 import com.prajwalch.torrentsearch.domain.model.Torrent
 import com.prajwalch.torrentsearch.domain.model.TorrentDetails
 import com.prajwalch.torrentsearch.network.NetworkClient
+import com.prajwalch.torrentsearch.provider.CategoryMapping
 import com.prajwalch.torrentsearch.provider.LatestTorrentsProvider
 import com.prajwalch.torrentsearch.provider.MagnetUriProvider
 import com.prajwalch.torrentsearch.provider.SearchProvider
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TopTorrentsProvider
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
-import com.prajwalch.torrentsearch.util.CategoryMapper
-import com.prajwalch.torrentsearch.util.CategoryMapping
 import com.prajwalch.torrentsearch.util.TorrentDateParser
 import com.prajwalch.torrentsearch.util.TorrentUtils
 
@@ -33,37 +33,28 @@ class MegaPeer(private val networkClient: NetworkClient) :
     override val id = "megapeer"
     override val name = "MegaPeer"
     override val url = "https://megapeer.vip"
-    override val supportedCategories = setOf(
-        Category.Apps,
-        Category.Books,
-        Category.Games,
-        Category.Movies,
-        Category.Music,
-        Category.Other,
-        Category.Series,
-    )
-    override val enabledByDefault = false
-
-    private val categoryMapper = CategoryMapper(
+    override val supportedCategories = SearchProviderCategories(
         listOf(
-            CategoryMapping(id = "29", category = Category.Apps, defaultSearchParam = true),
-            CategoryMapping(id = "52", category = Category.Books, defaultSearchParam = true),
-            CategoryMapping(id = "28", category = Category.Games, defaultSearchParam = true),
-            CategoryMapping(id = "80", category = Category.Movies, defaultSearchParam = true),
+            CategoryMapping(id = "29", category = Category.Apps),
+            CategoryMapping(id = "52", category = Category.Books),
+            CategoryMapping(id = "28", category = Category.Games),
+            CategoryMapping(id = "80", category = Category.Movies),
             CategoryMapping(id = "79", category = Category.Movies),
-            CategoryMapping(id = "94", category = Category.Music, defaultSearchParam = true),
-            CategoryMapping(id = "6", category = Category.Series, defaultSearchParam = true),
+            CategoryMapping(id = "94", category = Category.Music),
+            CategoryMapping(id = "59", category = Category.Other),
+            CategoryMapping(id = "6", category = Category.Series),
             CategoryMapping(id = "5", category = Category.Series),
             CategoryMapping(id = "21", category = Category.Series),
             CategoryMapping(id = "55", category = Category.Series),
-            CategoryMapping(id = "59", category = Category.Other, defaultSearchParam = true),
         )
     )
+    override val enabledByDefault = false
+
     private val resultsPageParser = MegaPeerResultsPageParser(id, name)
-    private val detailsPageParser = MegaPeersDetailsPageParser(categoryMapper)
+    private val detailsPageParser = MegaPeersDetailsPageParser(supportedCategories)
 
     override suspend fun search(query: String, category: Category): List<Torrent> {
-        val categoryId = categoryMapper.mapCategoryToSearchParam(category) ?: "0"
+        val categoryId = supportedCategories.mapCategoryToFirstId(category) ?: "0"
         val requestUrl =
             "$url/browse.php?search=$query&age=&cat=$categoryId&stype=0&sort=0&ascdesc=0"
         val responseHtml = networkClient.getText(requestUrl)
@@ -152,7 +143,9 @@ private class MegaPeerResultsPageParser(
     }
 }
 
-private class MegaPeersDetailsPageParser(private val categoryMapper: CategoryMapper) {
+private class MegaPeersDetailsPageParser(
+    private val supportedCategories: SearchProviderCategories,
+) {
     private companion object {
         private const val TORRENT_NAME = "h1"
         private const val SIZE = "td:containsOwn(Размер)"
@@ -190,7 +183,7 @@ private class MegaPeersDetailsPageParser(private val categoryMapper: CategoryMap
                 ?.selectFirst("a")
                 ?.attr("href")
                 ?.removePrefix("/cat/")
-                ?.let(categoryMapper::mapIdToCategory)
+                ?.let(supportedCategories::mapIdToCategory)
             /*
             Date parsing doesn't work with Russian months.
             val uploadDate = html.selectFirst(UPLOAD_DATE)

@@ -10,7 +10,9 @@ import com.prajwalch.torrentsearch.extension.getObject
 import com.prajwalch.torrentsearch.extension.getString
 import com.prajwalch.torrentsearch.extension.getUInt
 import com.prajwalch.torrentsearch.network.NetworkClient
+import com.prajwalch.torrentsearch.provider.CategoryMapping
 import com.prajwalch.torrentsearch.provider.SearchProvider
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
 import com.prajwalch.torrentsearch.util.FileSizeUtils
 import com.prajwalch.torrentsearch.util.TorrentDateParser
 import com.prajwalch.torrentsearch.util.TorrentUtils
@@ -32,7 +34,9 @@ class AniLibria(private val networkClient: NetworkClient) : SearchProvider {
     override val id = "anilibria"
     override val name = "AniLibria"
     override val url = "https://www.anilibria.top"
-    override val supportedCategories = setOf(Category.Anime)
+    override val supportedCategories = SearchProviderCategories(
+        listOf(CategoryMapping(id = "Anime", category = Category.Anime))
+    )
     override val enabledByDefault = false
 
     override suspend fun search(query: String, category: Category): List<Torrent> {

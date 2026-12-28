@@ -5,8 +5,10 @@ import com.prajwalch.torrentsearch.domain.model.MagnetUri
 import com.prajwalch.torrentsearch.domain.model.Torrent
 import com.prajwalch.torrentsearch.domain.model.TorrentDetails
 import com.prajwalch.torrentsearch.network.NetworkClient
+import com.prajwalch.torrentsearch.provider.CategoryMapping
 import com.prajwalch.torrentsearch.provider.MagnetUriProvider
 import com.prajwalch.torrentsearch.provider.SearchProvider
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
 import com.prajwalch.torrentsearch.util.FileSizeUtils
@@ -28,7 +30,9 @@ class BlueRoms(private val networkClient: NetworkClient) :
     override val id = "blueroms"
     override val name = "BlueRoms"
     override val url = "https://www.blueroms.ws"
-    override val supportedCategories = setOf(Category.Games)
+    override val supportedCategories = SearchProviderCategories(
+        listOf(CategoryMapping(id = "Games", category = Category.Games))
+    )
     override val enabledByDefault = false
 
     private val resultsPageParser = BlueRomsResultsPageParser(id, name)

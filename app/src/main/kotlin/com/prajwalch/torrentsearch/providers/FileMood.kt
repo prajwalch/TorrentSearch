@@ -5,7 +5,9 @@ import com.prajwalch.torrentsearch.domain.model.MagnetUri
 import com.prajwalch.torrentsearch.domain.model.Torrent
 import com.prajwalch.torrentsearch.domain.model.TorrentDetails
 import com.prajwalch.torrentsearch.network.NetworkClient
+import com.prajwalch.torrentsearch.provider.CategoryMapping
 import com.prajwalch.torrentsearch.provider.SearchProvider
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
 import com.prajwalch.torrentsearch.util.TorrentDateParser
@@ -21,7 +23,9 @@ class FileMood(private val networkClient: NetworkClient) : SearchProvider, Torre
     override val id = "filemood"
     override val name = "FileMood"
     override val url = "https://filemood.com"
-    override val supportedCategories = setOf(Category.Other)
+    override val supportedCategories = SearchProviderCategories(
+        listOf(CategoryMapping(id = "Other", Category.Other))
+    )
     override val enabledByDefault = false
 
     private val resultsPageParser = FileMoodResultsPageParser(id, name)

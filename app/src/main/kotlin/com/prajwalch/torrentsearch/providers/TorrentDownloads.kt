@@ -5,14 +5,14 @@ import com.prajwalch.torrentsearch.domain.model.MagnetUri
 import com.prajwalch.torrentsearch.domain.model.Torrent
 import com.prajwalch.torrentsearch.domain.model.TorrentDetails
 import com.prajwalch.torrentsearch.network.NetworkClient
+import com.prajwalch.torrentsearch.provider.CategoryMapping
 import com.prajwalch.torrentsearch.provider.LatestTorrentsProvider
 import com.prajwalch.torrentsearch.provider.MagnetUriProvider
 import com.prajwalch.torrentsearch.provider.SearchProvider
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TopTorrentsProvider
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
-import com.prajwalch.torrentsearch.util.CategoryMapper
-import com.prajwalch.torrentsearch.util.CategoryMapping
 import com.prajwalch.torrentsearch.util.TorrentDateParser
 import com.prajwalch.torrentsearch.util.TorrentUtils
 
@@ -32,40 +32,30 @@ class TorrentDownloads(private val networkClient: NetworkClient) :
     override val name = "TorrentDownloads"
     override val url = "https://torrentdownloads.pro"
     override val cloudflareSolverUrl = "$url/search/?s_cat=0&search=ubuntu"
-    override val supportedCategories = setOf(
-        Category.Anime,
-        Category.Apps,
-        Category.Books,
-        Category.Games,
-        Category.Movies,
-        Category.Music,
-        Category.Series,
-        Category.Other,
+    override val supportedCategories = SearchProviderCategories(
+        listOf(
+            CategoryMapping(id = "1", category = Category.Anime),
+            CategoryMapping(id = "2", category = Category.Books),
+            CategoryMapping(id = "3", category = Category.Games),
+            CategoryMapping(id = "4", category = Category.Movies),
+            CategoryMapping(id = "5", category = Category.Music),
+            CategoryMapping(id = "7", category = Category.Apps),
+            CategoryMapping(id = "8", category = Category.Series),
+            CategoryMapping(id = "9", category = Category.Other),
+        )
     )
     override val isCloudflareProtected = true
     override val enabledByDefault = true
 
-    private val categoryMapper = CategoryMapper(
-        listOf(
-            CategoryMapping(id = "1", category = Category.Anime, defaultSearchParam = true),
-            CategoryMapping(id = "2", category = Category.Books, defaultSearchParam = true),
-            CategoryMapping(id = "3", category = Category.Games, defaultSearchParam = true),
-            CategoryMapping(id = "4", category = Category.Movies, defaultSearchParam = true),
-            CategoryMapping(id = "5", category = Category.Music, defaultSearchParam = true),
-            CategoryMapping(id = "7", category = Category.Apps, defaultSearchParam = true),
-            CategoryMapping(id = "8", category = Category.Series, defaultSearchParam = true),
-            CategoryMapping(id = "9", category = Category.Other, defaultSearchParam = true),
-        )
-    )
-    private val resultsPageParser = TorrentDownloadsResultsPageParser(id, name, categoryMapper)
-    private val detailsPageParser = TorrentDownloadsDetailsPageParser(categoryMapper)
+    private val resultsPageParser = TorrentDownloadsResultsPageParser(id, name, supportedCategories)
+    private val detailsPageParser = TorrentDownloadsDetailsPageParser(supportedCategories)
 
     override suspend fun search(query: String, category: Category): List<Torrent> {
         val requestUrl = buildString {
             append(url)
             append("/search")
 
-            val categoryId = categoryMapper.mapCategoryToSearchParam(category) ?: "0"
+            val categoryId = supportedCategories.mapCategoryToFirstId(category) ?: "0"
             append("/?s_cat=$categoryId")
             append("&search=$query")
         }
@@ -123,7 +113,7 @@ class TorrentDownloads(private val networkClient: NetworkClient) :
 private class TorrentDownloadsResultsPageParser(
     private val providerId: SearchProviderId,
     private val providerName: String,
-    private val categoryMapper: CategoryMapper,
+    private val supportedCategories: SearchProviderCategories,
 ) {
     private companion object {
         private const val LIST_ITEM_CONTAINER = "div.inner_container"
@@ -163,7 +153,7 @@ private class TorrentDownloadsResultsPageParser(
             ?.attr("src")
             ?.removePrefix("/templates/new/images/icons/menu_icon")
             ?.removeSuffix(".png")
-            ?.let(categoryMapper::mapIdToCategory)
+            ?.let(supportedCategories::mapIdToCategory)
 
         return Torrent(
             id = torrentId,
@@ -179,7 +169,9 @@ private class TorrentDownloadsResultsPageParser(
     }
 }
 
-private class TorrentDownloadsDetailsPageParser(private val categoryMapper: CategoryMapper) {
+private class TorrentDownloadsDetailsPageParser(
+    private val supportedCategories: SearchProviderCategories,
+) {
     private companion object {
         private const val TORRENT_NAME = "div.inner_container > h1.titl_1 > span"
         private const val SIZE = "div.inner_container > div:nth-child(13) > p"
@@ -213,7 +205,7 @@ private class TorrentDownloadsDetailsPageParser(private val categoryMapper: Cate
                 // "menu_icon0.png" -> Category.All
                 ?.removePrefix("/templates/new/images/icons/menu_icon")
                 ?.removeSuffix(".png")
-                ?.let(categoryMapper::mapIdToCategory)
+                ?.let(supportedCategories::mapIdToCategory)
             val lastChecked = html.selectFirst(LAST_CHECKED)
                 ?.ownText()
                 ?.removeSuffix(" ()")

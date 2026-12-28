@@ -5,14 +5,14 @@ import com.prajwalch.torrentsearch.domain.model.MagnetUri
 import com.prajwalch.torrentsearch.domain.model.Torrent
 import com.prajwalch.torrentsearch.domain.model.TorrentDetails
 import com.prajwalch.torrentsearch.network.NetworkClient
+import com.prajwalch.torrentsearch.provider.CategoryMapping
 import com.prajwalch.torrentsearch.provider.LatestTorrentsProvider
 import com.prajwalch.torrentsearch.provider.MagnetUriProvider
 import com.prajwalch.torrentsearch.provider.SearchProvider
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TopTorrentsProvider
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
-import com.prajwalch.torrentsearch.util.CategoryMapper
-import com.prajwalch.torrentsearch.util.CategoryMapping
 import com.prajwalch.torrentsearch.util.TorrentDateParser
 import com.prajwalch.torrentsearch.util.TorrentUtils
 
@@ -31,32 +31,23 @@ class AniRena(private val networkClient: NetworkClient) :
     override val id = "anirena"
     override val name = "AniRena"
     override val url = "https://anirena.com"
-    override val supportedCategories = setOf(
-        Category.Anime,
-        Category.Apps,
-        Category.Books,
-        Category.Music,
-        Category.Porn,
-        Category.Series,
-        Category.Other,
+    override val supportedCategories = SearchProviderCategories(
+        listOf(
+            CategoryMapping(id = "anime", category = Category.Anime),
+            CategoryMapping(id = "software", category = Category.Apps),
+            CategoryMapping(id = "manga", category = Category.Books),
+            CategoryMapping(id = "Literature", category = Category.Books),
+            CategoryMapping(id = "audio", category = Category.Music),
+            CategoryMapping(id = "hentai", category = Category.Porn),
+            CategoryMapping(id = "live", category = Category.Series),
+            CategoryMapping(id = "Live Action", category = Category.Series),
+            CategoryMapping(id = "other", category = Category.Other),
+        )
     )
     override val enabledByDefault = false
 
-    private val categoryMapper = CategoryMapper(
-        listOf(
-            CategoryMapping(id = "anime", category = Category.Anime, defaultSearchParam = true),
-            CategoryMapping(id = "software", category = Category.Apps, defaultSearchParam = true),
-            CategoryMapping(id = "manga", category = Category.Books, defaultSearchParam = true),
-            CategoryMapping(id = "Literature", category = Category.Books),
-            CategoryMapping(id = "audio", category = Category.Music, defaultSearchParam = true),
-            CategoryMapping(id = "hentai", category = Category.Porn, defaultSearchParam = true),
-            CategoryMapping(id = "live", category = Category.Series, defaultSearchParam = true),
-            CategoryMapping(id = "Live Action", category = Category.Series),
-            CategoryMapping(id = "other", category = Category.Other, defaultSearchParam = true),
-        )
-    )
-    private val resultsPageParser = AniRenaResultsPageParser(id, name, categoryMapper)
-    private val detailsPageParser = AniRenaDetailsPageParser(networkClient, categoryMapper)
+    private val resultsPageParser = AniRenaResultsPageParser(id, name, supportedCategories)
+    private val detailsPageParser = AniRenaDetailsPageParser(networkClient, supportedCategories)
 
     override suspend fun search(query: String, category: Category): List<Torrent> {
         val requestUrl = buildString {
@@ -65,7 +56,7 @@ class AniRena(private val networkClient: NetworkClient) :
             append("&page=1")
 
             if (category != Category.All) {
-                categoryMapper.mapCategoryToSearchParam(category)?.let { append("&cat=$it") }
+                supportedCategories.mapCategoryToFirstId(category)?.let { append("&cat=$it") }
             }
         }
         val responseHtml = networkClient.getText(requestUrl)
@@ -96,7 +87,7 @@ class AniRena(private val networkClient: NetworkClient) :
 private class AniRenaResultsPageParser(
     private val providerId: SearchProviderId,
     private val providerName: String,
-    private val categoryMapper: CategoryMapper,
+    private val supportedCategories: SearchProviderCategories,
 ) {
     suspend fun parse(html: String, pageUrl: String): List<Torrent> =
         withContext(Dispatchers.Default) {
@@ -132,7 +123,7 @@ private class AniRenaResultsPageParser(
             ?.takeIf { it.isNotBlank() }
             ?.takeWhile { it != '/' }
             ?.trim()
-            ?.let(categoryMapper::mapIdToCategory)
+            ?.let(supportedCategories::mapIdToCategory)
         val fileDownloadLink = listItem.selectFirst(FILE_DOWNLOAD_LINK)?.attr("abs:href")
         val detailsPageUrl = listItem.selectFirst(DETAILS_PAGE_URL)?.attr("abs:href")
 
@@ -167,7 +158,7 @@ private class AniRenaResultsPageParser(
 
 private class AniRenaDetailsPageParser(
     private val networkClient: NetworkClient,
-    private val categoryMapper: CategoryMapper,
+    private val supportedCategories: SearchProviderCategories,
 ) {
     private companion object {
         private const val INFO_HASH = "code.td-ov-stat-hash"
@@ -202,7 +193,7 @@ private class AniRenaDetailsPageParser(
                 ?.let { TorrentDateParser.parse(date = it, format = "yyyy-MM-dd HH:mm") }
             val category = html.selectFirst(CATEGORY)
                 ?.ownText()
-                ?.let(categoryMapper::mapIdToCategory)
+                ?.let(supportedCategories::mapIdToCategory)
             val uploader = html.selectFirst(UPLOADER)?.ownText()
             val magnetUri = html.selectFirst(MAGNET_URI)
                 ?.attr("abs:href")

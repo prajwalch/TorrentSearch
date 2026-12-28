@@ -10,8 +10,10 @@ import com.prajwalch.torrentsearch.extension.getLong
 import com.prajwalch.torrentsearch.extension.getString
 import com.prajwalch.torrentsearch.extension.getUInt
 import com.prajwalch.torrentsearch.network.NetworkClient
+import com.prajwalch.torrentsearch.provider.CategoryMapping
 import com.prajwalch.torrentsearch.provider.LatestTorrentsProvider
 import com.prajwalch.torrentsearch.provider.SearchProvider
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
 import com.prajwalch.torrentsearch.provider.TopTorrentsProvider
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
 import com.prajwalch.torrentsearch.util.FileSizeUtils
@@ -31,7 +33,9 @@ class NineSevenD(private val networkClient: NetworkClient) :
     override val id = "97d"
     override val name = "97D"
     override val url = "https://97d.org"
-    override val supportedCategories = setOf(Category.Porn)
+    override val supportedCategories = SearchProviderCategories(
+        listOf(CategoryMapping(id = "Porn", category = Category.Porn))
+    )
     override val enabledByDefault = false
 
     private val resultsJsonParser = ResultsJsonParser()

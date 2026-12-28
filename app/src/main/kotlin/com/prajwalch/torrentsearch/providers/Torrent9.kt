@@ -5,14 +5,14 @@ import com.prajwalch.torrentsearch.domain.model.MagnetUri
 import com.prajwalch.torrentsearch.domain.model.Torrent
 import com.prajwalch.torrentsearch.domain.model.TorrentDetails
 import com.prajwalch.torrentsearch.network.NetworkClient
+import com.prajwalch.torrentsearch.provider.CategoryMapping
 import com.prajwalch.torrentsearch.provider.LatestTorrentsProvider
 import com.prajwalch.torrentsearch.provider.MagnetUriProvider
 import com.prajwalch.torrentsearch.provider.SearchProvider
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TopTorrentsProvider
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
-import com.prajwalch.torrentsearch.util.CategoryMapper
-import com.prajwalch.torrentsearch.util.CategoryMapping
 import com.prajwalch.torrentsearch.util.FileSizeUtils
 import com.prajwalch.torrentsearch.util.TorrentDateParser
 import com.prajwalch.torrentsearch.util.TorrentUtils
@@ -32,35 +32,27 @@ class Torrent9(private val networkClient: NetworkClient) :
     override val id = "torrent9"
     override val name = "Torrent9"
     override val url = "https://www6.torrent9.to"
-    override val supportedCategories = setOf(
-        Category.Apps,
-        Category.Books,
-        Category.Games,
-        Category.Movies,
-        Category.Music,
-        Category.Series,
+    override val supportedCategories = SearchProviderCategories(
+        listOf(
+            CategoryMapping(id = "logiciels", category = Category.Apps),
+            CategoryMapping(id = "ebook", category = Category.Books),
+            CategoryMapping(id = "jeux-pc", category = Category.Games),
+            CategoryMapping(id = "jeux-consoles", category = Category.Games),
+            CategoryMapping(id = "films", category = Category.Movies),
+            CategoryMapping(id = "musique", category = Category.Music),
+            CategoryMapping(id = "series", category = Category.Series),
+        )
     )
     override val enabledByDefault = false
 
-    private val categoryMapper = CategoryMapper(
-        listOf(
-            CategoryMapping(id = "logiciels", category = Category.Apps, defaultSearchParam = true),
-            CategoryMapping(id = "ebook", category = Category.Books, defaultSearchParam = true),
-            CategoryMapping(id = "jeux-pc", category = Category.Games, defaultSearchParam = true),
-            CategoryMapping(id = "jeux-consoles", category = Category.Games),
-            CategoryMapping(id = "films", category = Category.Movies, defaultSearchParam = true),
-            CategoryMapping(id = "musique", category = Category.Music, defaultSearchParam = true),
-            CategoryMapping(id = "series", category = Category.Series, defaultSearchParam = true),
-        )
-    )
-    private val resultsPageParser = Torrent9ResultsPageParser(id, name, categoryMapper)
-    private val detailsPageParser = Torrent9DetailsPageParser(categoryMapper)
+    private val resultsPageParser = Torrent9ResultsPageParser(id, name, supportedCategories)
+    private val detailsPageParser = Torrent9DetailsPageParser(supportedCategories)
 
     override suspend fun search(query: String, category: Category): List<Torrent> {
         val requestUrl = buildString {
             append(url)
             append("/search_torrent")
-            categoryMapper.mapCategoryToSearchParam(category)?.let { append("/$it") }
+            supportedCategories.mapCategoryToFirstId(category)?.let { append("/$it") }
             append("/$query.html")
         }
         val responseHtml = networkClient.getText(requestUrl)
@@ -74,7 +66,7 @@ class Torrent9(private val networkClient: NetworkClient) :
     }
 
     override suspend fun getLastestTorrents(category: Category): List<Torrent> {
-        val categorySlug = categoryMapper.mapCategoryToSearchParam(category) ?: return emptyList()
+        val categorySlug = supportedCategories.mapCategoryToFirstId(category) ?: return emptyList()
         val requestUrl = "$url/torrents_$categorySlug.html"
         val responseHtml = networkClient.getText(requestUrl)
 
@@ -98,7 +90,7 @@ class Torrent9(private val networkClient: NetworkClient) :
 private class Torrent9ResultsPageParser(
     private val providerId: SearchProviderId,
     private val providerName: String,
-    private val categoryMapper: CategoryMapper,
+    private val supportedCategories: SearchProviderCategories,
 ) {
     suspend fun parse(html: String, pageUrl: String): List<Torrent> =
         withContext(Dispatchers.Default) {
@@ -124,7 +116,7 @@ private class Torrent9ResultsPageParser(
             ?.removeClass("fa")
             ?.className()
             ?.let(::categoryIconNameToId)
-            ?.let(categoryMapper::mapIdToCategory)
+            ?.let(supportedCategories::mapIdToCategory)
 
         return Torrent(
             id = torrentId,
@@ -162,7 +154,9 @@ private class Torrent9ResultsPageParser(
     }
 }
 
-private class Torrent9DetailsPageParser(private val categoryMapper: CategoryMapper) {
+private class Torrent9DetailsPageParser(
+    private val supportedCategories: SearchProviderCategories,
+) {
     private companion object {
         private const val TORRENT_NAME = "div.movie-section h1"
         private const val SIZE = "strong:containsOwn(Poids du torrent)"
@@ -205,7 +199,7 @@ private class Torrent9DetailsPageParser(private val categoryMapper: CategoryMapp
                 ?.attr("href")
                 ?.removePrefix("/torrents_")
                 ?.removeSuffix(".html")
-                ?.let(categoryMapper::mapIdToCategory)
+                ?.let(supportedCategories::mapIdToCategory)
             val description = html.selectFirst(DESCRIPTION)?.html()
             val posterUrl = html.selectFirst(POSTER_URL)?.attr("abs:src")
 

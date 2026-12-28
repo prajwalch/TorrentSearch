@@ -7,9 +7,11 @@ import com.prajwalch.torrentsearch.domain.model.TorrentDetails
 import com.prajwalch.torrentsearch.extension.asObject
 import com.prajwalch.torrentsearch.extension.getString
 import com.prajwalch.torrentsearch.network.NetworkClient
+import com.prajwalch.torrentsearch.provider.CategoryMapping
 import com.prajwalch.torrentsearch.provider.LatestTorrentsProvider
 import com.prajwalch.torrentsearch.provider.MagnetUriProvider
 import com.prajwalch.torrentsearch.provider.SearchProvider
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TopTorrentsProvider
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
@@ -31,7 +33,9 @@ class EpubLibre(private val networkClient: NetworkClient) :
     override val id = "epublibre"
     override val name = "EpubLibre"
     override val url = "https://epublibre.org"
-    override val supportedCategories = setOf(Category.Books)
+    override val supportedCategories = SearchProviderCategories(
+        listOf(CategoryMapping(id = "Books", Category.Books))
+    )
     override val enabledByDefault = false
 
     private val resultsPageParser = EpubLibreResultsPageParser(id, name)

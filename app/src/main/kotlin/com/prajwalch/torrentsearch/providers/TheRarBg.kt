@@ -5,14 +5,14 @@ import com.prajwalch.torrentsearch.domain.model.MagnetUri
 import com.prajwalch.torrentsearch.domain.model.Torrent
 import com.prajwalch.torrentsearch.domain.model.TorrentDetails
 import com.prajwalch.torrentsearch.network.NetworkClient
+import com.prajwalch.torrentsearch.provider.CategoryMapping
 import com.prajwalch.torrentsearch.provider.LatestTorrentsProvider
 import com.prajwalch.torrentsearch.provider.MagnetUriProvider
 import com.prajwalch.torrentsearch.provider.SearchProvider
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TopTorrentsProvider
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
-import com.prajwalch.torrentsearch.util.CategoryMapper
-import com.prajwalch.torrentsearch.util.CategoryMapping
 import com.prajwalch.torrentsearch.util.FileSizeUtils
 import com.prajwalch.torrentsearch.util.TorrentDateParser
 import com.prajwalch.torrentsearch.util.TorrentUtils
@@ -32,35 +32,24 @@ class TheRarBg(private val networkClient: NetworkClient) :
     override val id = "therarbag"
     override val name = "TheRarBg"
     override val url = "https://therarbg.com"
-    override val supportedCategories = setOf(
-        Category.Anime,
-        Category.Apps,
-        Category.Books,
-        Category.Games,
-        Category.Movies,
-        Category.Music,
-        Category.Porn,
-        Category.Series,
-        Category.Other,
+    override val supportedCategories = SearchProviderCategories(
+        listOf(
+            CategoryMapping(id = "Anime", category = Category.Anime),
+            CategoryMapping(id = "Apps", category = Category.Apps),
+            CategoryMapping(id = "Books", category = Category.Books),
+            CategoryMapping(id = "Games", category = Category.Games),
+            CategoryMapping(id = "Movies", category = Category.Movies),
+            CategoryMapping(id = "Music", category = Category.Music),
+            CategoryMapping(id = "XXX", category = Category.Porn),
+            CategoryMapping(id = "Tv", category = Category.Series),
+            CategoryMapping(id = "Other", category = Category.Other),
+        )
     )
     override val isUnsafe = true
     override val enabledByDefault = false
 
-    private val categoryMapper = CategoryMapper(
-        listOf(
-            CategoryMapping(id = "Anime", category = Category.Anime, defaultSearchParam = true),
-            CategoryMapping(id = "Apps", category = Category.Apps, defaultSearchParam = true),
-            CategoryMapping(id = "Books", category = Category.Books, defaultSearchParam = true),
-            CategoryMapping(id = "Games", category = Category.Games, defaultSearchParam = true),
-            CategoryMapping(id = "Movies", category = Category.Movies, defaultSearchParam = true),
-            CategoryMapping(id = "Music", category = Category.Music, defaultSearchParam = true),
-            CategoryMapping(id = "XXX", category = Category.Porn, defaultSearchParam = true),
-            CategoryMapping(id = "Tv", category = Category.Series, defaultSearchParam = true),
-            CategoryMapping(id = "Other", category = Category.Other, defaultSearchParam = true),
-        )
-    )
-    private val resultsPageParser = TheRarBgResultsPageParser(id, name, categoryMapper)
-    private val detailsPageParser = TheRarBgDetailsPageParser(categoryMapper)
+    private val resultsPageParser = TheRarBgResultsPageParser(id, name, supportedCategories)
+    private val detailsPageParser = TheRarBgDetailsPageParser(supportedCategories)
 
     override suspend fun search(query: String, category: Category): List<Torrent> {
         val requestUrl = buildString {
@@ -69,7 +58,7 @@ class TheRarBg(private val networkClient: NetworkClient) :
             append("/keywords:$query")
 
             if (category != Category.All) {
-                val category = categoryMapper.mapCategoryToSearchParam(category = category) ?: ""
+                val category = supportedCategories.mapCategoryToFirstId(category = category) ?: ""
                 append(":category:$category")
             }
         }
@@ -90,7 +79,7 @@ class TheRarBg(private val networkClient: NetworkClient) :
             append("/time:2D")
 
             if (category != Category.All) {
-                val categoryName = categoryMapper.mapCategoryToSearchParam(category) ?: ""
+                val categoryName = supportedCategories.mapCategoryToFirstId(category) ?: ""
                 append(":category:$categoryName")
             }
         }
@@ -106,7 +95,7 @@ class TheRarBg(private val networkClient: NetworkClient) :
             append("/time:2D:order:-se")
 
             if (category != Category.All) {
-                val categoryName = categoryMapper.mapCategoryToSearchParam(category) ?: ""
+                val categoryName = supportedCategories.mapCategoryToFirstId(category) ?: ""
                 append(":category:$categoryName")
             }
         }
@@ -125,7 +114,7 @@ class TheRarBg(private val networkClient: NetworkClient) :
 private class TheRarBgResultsPageParser(
     private val providerId: SearchProviderId,
     private val providerName: String,
-    private val categoryMapper: CategoryMapper,
+    private val supportedCategories: SearchProviderCategories,
 ) {
     suspend fun parse(html: String, pageUrl: String): List<Torrent> =
         withContext(Dispatchers.Default) {
@@ -152,7 +141,7 @@ private class TheRarBgResultsPageParser(
             ?.let(TorrentDateParser::epochSecondToInstant)
         val category = listItem.selectFirst(CATEGORY)
             ?.ownText()
-            ?.let(categoryMapper::mapIdToCategory)
+            ?.let(supportedCategories::mapIdToCategory)
 
         return Torrent(
             id = torrentId,
@@ -180,7 +169,9 @@ private class TheRarBgResultsPageParser(
     }
 }
 
-private class TheRarBgDetailsPageParser(private val categoryMapper: CategoryMapper) {
+private class TheRarBgDetailsPageParser(
+    private val supportedCategories: SearchProviderCategories,
+) {
     private companion object {
         private const val NAME = "div.postContL > h4:has(+ div.table-responsive)"
         private const val MAGNET_URI = """a[href^="magnet:?"]"""
@@ -210,7 +201,7 @@ private class TheRarBgDetailsPageParser(private val categoryMapper: CategoryMapp
         val uploadDate = detailRows["Added:"]?.ownText()
             ?.let(::normalizeUploadDate)
             ?.let { TorrentDateParser.parse(date = it, format = "MMM d, yyyy, h:mm a") }
-        val category = detailRows["Category:"]?.text()?.let(categoryMapper::mapIdToCategory)
+        val category = detailRows["Category:"]?.text()?.let(supportedCategories::mapIdToCategory)
         val uploader = detailRows["Uploader:"]?.text()
         val description = detailRows["Description:"]?.wholeText()
 

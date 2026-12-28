@@ -5,13 +5,13 @@ import com.prajwalch.torrentsearch.domain.model.MagnetUri
 import com.prajwalch.torrentsearch.domain.model.Torrent
 import com.prajwalch.torrentsearch.domain.model.TorrentDetails
 import com.prajwalch.torrentsearch.network.NetworkClient
+import com.prajwalch.torrentsearch.provider.CategoryMapping
 import com.prajwalch.torrentsearch.provider.MagnetUriProvider
 import com.prajwalch.torrentsearch.provider.SearchProvider
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TopTorrentsProvider
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
-import com.prajwalch.torrentsearch.util.CategoryMapper
-import com.prajwalch.torrentsearch.util.CategoryMapping
 import com.prajwalch.torrentsearch.util.TorrentDateParser
 import com.prajwalch.torrentsearch.util.TorrentUtils
 
@@ -31,29 +31,16 @@ class ThirteenThirtySevenX(private val networkClient: NetworkClient) :
     override val id = "1337x"
     override val name = "1337x"
     override val url = "https://1337x.to"
-    override val supportedCategories = setOf(
-        Category.Anime,
-        Category.Apps,
-        Category.Games,
-        Category.Movies,
-        Category.Music,
-        Category.Other,
-        Category.Porn,
-        Category.Series,
-    )
-    override val isCloudflareProtected = true
-    override val enabledByDefault = false
-
-    private val categoryMapper = CategoryMapper(
+    override val supportedCategories = SearchProviderCategories(
         listOf(
-            CategoryMapping(id = "Anime", category = Category.Anime, defaultSearchParam = true),
+            CategoryMapping(id = "Anime", category = Category.Anime),
             CategoryMapping(id = "28", category = Category.Anime),
             CategoryMapping(id = "78", category = Category.Anime),
             CategoryMapping(id = "79", category = Category.Anime),
             CategoryMapping(id = "80", category = Category.Anime),
             CategoryMapping(id = "81", category = Category.Anime),
 
-            CategoryMapping(id = "Apps", category = Category.Apps, defaultSearchParam = true),
+            CategoryMapping(id = "Apps", category = Category.Apps),
             CategoryMapping(id = "18", category = Category.Apps),
             CategoryMapping(id = "19", category = Category.Apps),
             CategoryMapping(id = "20", category = Category.Apps),
@@ -61,7 +48,7 @@ class ThirteenThirtySevenX(private val networkClient: NetworkClient) :
             CategoryMapping(id = "56", category = Category.Apps),
             CategoryMapping(id = "57", category = Category.Apps),
 
-            CategoryMapping(id = "Games", category = Category.Games, defaultSearchParam = true),
+            CategoryMapping(id = "Games", category = Category.Games),
             CategoryMapping(id = "10", category = Category.Games),
             CategoryMapping(id = "11", category = Category.Games),
             CategoryMapping(id = "12", category = Category.Games),
@@ -78,7 +65,7 @@ class ThirteenThirtySevenX(private val networkClient: NetworkClient) :
             CategoryMapping(id = "77", category = Category.Games),
             CategoryMapping(id = "82", category = Category.Games),
 
-            CategoryMapping(id = "Movies", category = Category.Movies, defaultSearchParam = true),
+            CategoryMapping(id = "Movies", category = Category.Movies),
             CategoryMapping(id = "1", category = Category.Movies),
             CategoryMapping(id = "2", category = Category.Movies),
             CategoryMapping(id = "3", category = Category.Movies),
@@ -91,7 +78,7 @@ class ThirteenThirtySevenX(private val networkClient: NetworkClient) :
             CategoryMapping(id = "73", category = Category.Movies),
             CategoryMapping(id = "76", category = Category.Movies),
 
-            CategoryMapping(id = "Music", category = Category.Music, defaultSearchParam = true),
+            CategoryMapping(id = "Music", category = Category.Music),
             CategoryMapping(id = "22", category = Category.Music),
             CategoryMapping(id = "23", category = Category.Music),
             CategoryMapping(id = "24", category = Category.Music),
@@ -106,7 +93,7 @@ class ThirteenThirtySevenX(private val networkClient: NetworkClient) :
             CategoryMapping(id = "68", category = Category.Music),
             CategoryMapping(id = "69", category = Category.Music),
 
-            CategoryMapping(id = "Other", category = Category.Other, defaultSearchParam = true),
+            CategoryMapping(id = "Other", category = Category.Other),
             CategoryMapping(id = "33", category = Category.Other),
             CategoryMapping(id = "34", category = Category.Other),
             CategoryMapping(id = "35", category = Category.Other),
@@ -118,14 +105,14 @@ class ThirteenThirtySevenX(private val networkClient: NetworkClient) :
             CategoryMapping(id = "47", category = Category.Other),
             CategoryMapping(id = "52", category = Category.Other),
 
-            CategoryMapping(id = "XXX", category = Category.Porn, defaultSearchParam = true),
+            CategoryMapping(id = "XXX", category = Category.Porn),
             CategoryMapping(id = "48", category = Category.Porn),
             CategoryMapping(id = "49", category = Category.Porn),
             CategoryMapping(id = "50", category = Category.Porn),
             CategoryMapping(id = "51", category = Category.Porn),
             CategoryMapping(id = "67", category = Category.Porn),
 
-            CategoryMapping(id = "TV", category = Category.Series, defaultSearchParam = true),
+            CategoryMapping(id = "TV", category = Category.Series),
             CategoryMapping(id = "Documentaries", category = Category.Series),
             CategoryMapping(id = "5", category = Category.Series),
             CategoryMapping(id = "6", category = Category.Series),
@@ -137,14 +124,18 @@ class ThirteenThirtySevenX(private val networkClient: NetworkClient) :
             CategoryMapping(id = "9", category = Category.Series),
         )
     )
-    private val resultsPageParser = ThirteenThirtySevenXResultsPageParser(id, name, categoryMapper)
-    private val detailsPageParser = ThirteenThirtySevenXDetailsPageParser(categoryMapper)
+    override val isCloudflareProtected = true
+    override val enabledByDefault = false
+
+    private val resultsPageParser =
+        ThirteenThirtySevenXResultsPageParser(id, name, supportedCategories)
+    private val detailsPageParser = ThirteenThirtySevenXDetailsPageParser(supportedCategories)
 
     override suspend fun search(query: String, category: Category): List<Torrent> {
         val requestUrl = if (category == Category.All) {
             "$url/search/$query/1/"
         } else {
-            val categoryId = categoryMapper.mapCategoryToSearchParam(category)!!
+            val categoryId = supportedCategories.mapCategoryToFirstId(category)!!
             "$url/category-search/$query/$categoryId/1/"
         }
         val responseHtml = networkClient.getText(requestUrl)
@@ -174,7 +165,7 @@ class ThirteenThirtySevenX(private val networkClient: NetworkClient) :
 private class ThirteenThirtySevenXResultsPageParser(
     private val providerId: SearchProviderId,
     private val providerName: String,
-    private val categoryMapper: CategoryMapper,
+    private val supportedCategories: SearchProviderCategories,
 ) {
     suspend fun parse(html: String, pageUrl: String): List<Torrent> =
         withContext(Dispatchers.Default.limitedParallelism(3)) {
@@ -199,7 +190,7 @@ private class ThirteenThirtySevenXResultsPageParser(
         val category = listItem.selectFirst(CATEGORY)?.attr("href")
             ?.removePrefix("/sub/")
             ?.takeWhile { it != '/' }
-            ?.let(categoryMapper::mapIdToCategory)
+            ?.let(supportedCategories::mapIdToCategory)
 
         return Torrent(
             id = torrentId,
@@ -258,7 +249,9 @@ private class ThirteenThirtySevenXResultsPageParser(
     }
 }
 
-private class ThirteenThirtySevenXDetailsPageParser(private val categoryMapper: CategoryMapper) {
+private class ThirteenThirtySevenXDetailsPageParser(
+    private val supportedCategories: SearchProviderCategories,
+) {
     private companion object {
         private const val CONTAINER = "div.box-info.torrent-detail-page"
         private const val INFO_CONTAINER = "$CONTAINER > div:nth-child(2) > div:nth-child(1)"
@@ -291,7 +284,7 @@ private class ThirteenThirtySevenXDetailsPageParser(private val categoryMapper: 
                 ?.ownText()
                 ?.let(TorrentDateParser::tryParseRelative)
             val category =
-                html.selectFirst(CATEGORY)?.ownText()?.let(categoryMapper::mapIdToCategory)
+                html.selectFirst(CATEGORY)?.ownText()?.let(supportedCategories::mapIdToCategory)
             val uploader = html.selectFirst(UPLOADER)?.text()
             val lastChecked = html.selectFirst(LAST_CHECKED)
                 ?.ownText()

@@ -9,8 +9,10 @@ import com.prajwalch.torrentsearch.extension.getLong
 import com.prajwalch.torrentsearch.extension.getString
 import com.prajwalch.torrentsearch.extension.getUInt
 import com.prajwalch.torrentsearch.network.NetworkClient
+import com.prajwalch.torrentsearch.provider.CategoryMapping
 import com.prajwalch.torrentsearch.provider.LatestTorrentsProvider
 import com.prajwalch.torrentsearch.provider.SearchProvider
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TopTorrentsProvider
 import com.prajwalch.torrentsearch.util.FileSizeUtils
@@ -36,16 +38,18 @@ class Knaben(private val networkClient: NetworkClient) :
     override val id = "knaben"
     override val name = "Knaben"
     override val url = "https://knaben.org"
-    override val supportedCategories = setOf(
-        Category.Anime,
-        Category.Apps,
-        Category.Books,
-        Category.Games,
-        Category.Movies,
-        Category.Music,
-        Category.Other,
-        Category.Porn,
-        Category.Series,
+    override val supportedCategories = SearchProviderCategories(
+        listOf(
+            CategoryMapping(id = "1000000", category = Category.Music),
+            CategoryMapping(id = "2000000", category = Category.Series),
+            CategoryMapping(id = "3000000", category = Category.Movies),
+            CategoryMapping(id = "4000000", category = Category.Apps),
+            CategoryMapping(id = "5000000", category = Category.Porn),
+            CategoryMapping(id = "6000000", category = Category.Anime),
+            CategoryMapping(id = "7000000", category = Category.Games),
+            CategoryMapping(id = "9000000", category = Category.Books),
+            CategoryMapping(id = "10000000", category = Category.Other),
+        )
     )
     override val enabledByDefault = true
 
@@ -92,29 +96,13 @@ class Knaben(private val networkClient: NetworkClient) :
             put("hide_unsafe", JsonPrimitive(true))
             put("hide_xxx", JsonPrimitive(false)) // TODO: NSFW can be implemented here
 
-            val categoryIds = getKnabenCategoryIds(category = category)
-            if (categoryIds.isNotEmpty()) {
+            val categoryId = supportedCategories.mapCategoryToFirstId(category)
+            categoryId?.let {
                 putJsonArray("categories") {
-                    categoryIds.forEach { add(JsonPrimitive(it)) }
+                    add(JsonPrimitive(it))
                 }
             }
         }
-    }
-
-    /**
-     * Maps the internal [Category] enum to a list of Knaben category IDs.
-     */
-    private fun getKnabenCategoryIds(category: Category): List<Int> = when (category) {
-        Category.All -> listOf()
-        Category.Music -> listOf(1000000)
-        Category.Series -> listOf(2000000)
-        Category.Movies -> listOf(3000000)
-        Category.Apps -> listOf(4000000)
-        Category.Porn -> listOf(5000000)
-        Category.Anime -> listOf(6000000)
-        Category.Games -> listOf(7000000)
-        Category.Books -> listOf(9000000)
-        Category.Other -> listOf(10000000)
     }
 
     private companion object {

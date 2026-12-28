@@ -5,13 +5,13 @@ import com.prajwalch.torrentsearch.domain.model.MagnetUri
 import com.prajwalch.torrentsearch.domain.model.Torrent
 import com.prajwalch.torrentsearch.domain.model.TorrentDetails
 import com.prajwalch.torrentsearch.network.NetworkClient
+import com.prajwalch.torrentsearch.provider.CategoryMapping
 import com.prajwalch.torrentsearch.provider.LatestTorrentsProvider
 import com.prajwalch.torrentsearch.provider.SearchProvider
+import com.prajwalch.torrentsearch.provider.SearchProviderCategories
 import com.prajwalch.torrentsearch.provider.SearchProviderId
 import com.prajwalch.torrentsearch.provider.TopTorrentsProvider
 import com.prajwalch.torrentsearch.provider.TorrentDetailsProvider
-import com.prajwalch.torrentsearch.util.CategoryMapper
-import com.prajwalch.torrentsearch.util.CategoryMapping
 import com.prajwalch.torrentsearch.util.TorrentDateParser
 import com.prajwalch.torrentsearch.util.TorrentUtils
 
@@ -34,63 +34,50 @@ class BitSearch(private val networkClient: NetworkClient) :
     override val id = "bitsearch"
     override val name = "BitSearch"
     override val url = "https://bitsearch.to"
-    override val supportedCategories: Set<Category> = setOf(
-        Category.Anime,
-        Category.Apps,
-        Category.Books,
-        Category.Games,
-        Category.Movies,
-        Category.Music,
-        Category.Porn,
-        Category.Series,
-        Category.Other,
-    )
-    override val enabledByDefault = false
-
-    private val categoryMapper = CategoryMapper(
+    override val supportedCategories = SearchProviderCategories(
         listOf(
-            CategoryMapping(id = "4", category = Category.Anime, defaultSearchParam = true),
+            CategoryMapping(id = "4", category = Category.Anime),
             CategoryMapping(id = "Anime", category = Category.Anime),
             CategoryMapping(id = "Anime/Dub/DualAudio", category = Category.Anime),
             CategoryMapping(id = "Anime/Raw", category = Category.Anime),
             CategoryMapping(id = "Anime/Series/Season", category = Category.Anime),
             CategoryMapping(id = "Anime/Subbed", category = Category.Anime),
-            CategoryMapping(id = "5", category = Category.Apps, defaultSearchParam = true),
+            CategoryMapping(id = "5", category = Category.Apps),
             CategoryMapping(id = "Softwares", category = Category.Apps),
             CategoryMapping(id = "Softwares/Android", category = Category.Apps),
             CategoryMapping(id = "Softwares/Mac", category = Category.Apps),
             CategoryMapping(id = "Softwares/Windows", category = Category.Apps),
-            CategoryMapping(id = "9", category = Category.Books, defaultSearchParam = true),
+            CategoryMapping(id = "9", category = Category.Books),
             CategoryMapping(id = "AudioBook", category = Category.Books),
             CategoryMapping(id = "Ebook/Course", category = Category.Books),
-            CategoryMapping(id = "6", category = Category.Games, defaultSearchParam = true),
+            CategoryMapping(id = "6", category = Category.Games),
             CategoryMapping(id = "Games", category = Category.Games),
             CategoryMapping(id = "Games/Android", category = Category.Games),
             CategoryMapping(id = "Games/Linux", category = Category.Games),
             CategoryMapping(id = "Games/Mac", category = Category.Games),
             CategoryMapping(id = "Games/Nintendo", category = Category.Games),
             CategoryMapping(id = "Games/PC", category = Category.Games),
-            CategoryMapping(id = "2", category = Category.Movies, defaultSearchParam = true),
+            CategoryMapping(id = "2", category = Category.Movies),
             CategoryMapping(id = "Movies", category = Category.Movies),
             CategoryMapping(id = "Movies/4K/UHD", category = Category.Movies),
             CategoryMapping(id = "Movies/BluRay", category = Category.Movies),
             CategoryMapping(id = "Movies/Dub/DualAudio", category = Category.Movies),
             CategoryMapping(id = "Movies/WEB-DL/WebRip", category = Category.Movies),
-            CategoryMapping(id = "7", category = Category.Music, defaultSearchParam = true),
+            CategoryMapping(id = "7", category = Category.Music),
             CategoryMapping(id = "Music", category = Category.Music),
             CategoryMapping(id = "Music/Album", category = Category.Music),
             CategoryMapping(id = "Music/Lossless", category = Category.Music),
             CategoryMapping(id = "Music/Video", category = Category.Music),
             CategoryMapping(id = "Music/mp3", category = Category.Music),
-            CategoryMapping(id = "10", category = Category.Porn, defaultSearchParam = true),
+            CategoryMapping(id = "10", category = Category.Porn),
             CategoryMapping(id = "XXX", category = Category.Porn),
             CategoryMapping(id = "XXX/Games", category = Category.Porn),
             CategoryMapping(id = "XXX/Video", category = Category.Porn),
-            CategoryMapping(id = "3", category = Category.Series, defaultSearchParam = true),
+            CategoryMapping(id = "3", category = Category.Series),
             CategoryMapping(id = "TV", category = Category.Series),
             CategoryMapping(id = "TV/Episode", category = Category.Series),
             CategoryMapping(id = "TV/SeasonPack", category = Category.Series),
-            CategoryMapping(id = "1", category = Category.Other, defaultSearchParam = true),
+            CategoryMapping(id = "1", category = Category.Other),
             CategoryMapping(id = "Other", category = Category.Other),
             CategoryMapping(id = "Other/Android", category = Category.Other),
             CategoryMapping(id = "Other/Archive", category = Category.Other),
@@ -104,12 +91,14 @@ class BitSearch(private val networkClient: NetworkClient) :
             CategoryMapping(id = "Other/Video", category = Category.Other),
         )
     )
-    private val resultsPageParser = BitSearchResultsPageParser(id, name, categoryMapper)
-    private val detailsPageParser = BitSearchDetailsPageParser(categoryMapper)
+    override val enabledByDefault = false
+
+    private val resultsPageParser = BitSearchResultsPageParser(id, name, supportedCategories)
+    private val detailsPageParser = BitSearchDetailsPageParser(supportedCategories)
 
     override suspend fun search(query: String, category: Category): List<Torrent> =
         coroutineScope {
-            val categoryId = categoryMapper.mapCategoryToSearchParam(category)
+            val categoryId = supportedCategories.mapCategoryToFirstId(category)
             val searches = (1..5).map { page ->
                 async(Dispatchers.IO) {
                     search(query = query, categoryId = categoryId, page = page)
@@ -126,11 +115,7 @@ class BitSearch(private val networkClient: NetworkClient) :
             append("?q=$query")
             append("&page=$page")
             append("&sortBy=seeders")
-
-            // Weird way to handle 'Category.All'
-            if (categoryId != null) {
-                append("&category=$categoryId")
-            }
+            categoryId?.let { append("&category=$it") }
         }
 
         val responseHtml = networkClient.getText(requestUrl)
@@ -146,7 +131,7 @@ class BitSearch(private val networkClient: NetworkClient) :
         val requestUrl = buildString {
             append(url)
             append("/latest")
-            categoryMapper.mapCategoryToSearchParam(category)?.let { append("?category=$it") }
+            supportedCategories.mapCategoryToFirstId(category)?.let { append("?category=$it") }
         }
         val responseHtml = networkClient.getText(requestUrl)
 
@@ -157,7 +142,7 @@ class BitSearch(private val networkClient: NetworkClient) :
         val requestUrl = buildString {
             append(url)
             append("/trending")
-            categoryMapper.mapCategoryToSearchParam(category)?.let { append("?category=$it") }
+            supportedCategories.mapCategoryToFirstId(category)?.let { append("?category=$it") }
         }
         val responseHtml = networkClient.getText(requestUrl)
 
@@ -168,7 +153,7 @@ class BitSearch(private val networkClient: NetworkClient) :
 private class BitSearchResultsPageParser(
     private val providerId: SearchProviderId,
     private val providerName: String,
-    private val categoryMapper: CategoryMapper,
+    private val supportedCategories: SearchProviderCategories,
 ) {
     suspend fun parse(html: String, pageUrl: String): List<Torrent> =
         withContext(Dispatchers.Default) {
@@ -204,7 +189,7 @@ private class BitSearchResultsPageParser(
         val category = listItem.selectFirst(CATEGORY)
             ?.ownText()
             ?.replace(" ", "")
-            ?.let(categoryMapper::mapIdToCategory)
+            ?.let(supportedCategories::mapIdToCategory)
         val fileDownloadLink = listItem.selectFirst(FILE_DOWNLOAD_LINK)?.attr("abs:href")
         val detailsPageUrl = listItem.selectFirst(DETAILS_PAGE_URL)?.attr("abs:href")
 
@@ -241,7 +226,9 @@ private class BitSearchResultsPageParser(
     }
 }
 
-private class BitSearchDetailsPageParser(private val categoryMapper: CategoryMapper) {
+private class BitSearchDetailsPageParser(
+    private val supportedCategories: SearchProviderCategories,
+) {
     private companion object {
         private const val NAME =
             "body > div > main > div > main > div > div.lg\\:col-span-2.space-y-4.sm\\:space-y-6.lg\\:space-y-8 > div.bg-white.rounded-xl.shadow-lg.border.border-gray-200.overflow-hidden > div.bg-gradient-to-r.from-blue-600.to-purple-600.p-3.sm\\:p-4.text-white > div > div.flex.flex-col.sm\\:flex-row.gap-3.sm\\:gap-4 > div.flex-1.min-w-0.text-center.sm\\:text-left > h1"
@@ -278,7 +265,7 @@ private class BitSearchDetailsPageParser(private val categoryMapper: CategoryMap
                 ?.let { TorrentDateParser.parse(date = it, format = DATE_FORMAT) }
             val category = html.selectFirst(CATEGORY)
                 ?.ownText()
-                ?.let(categoryMapper::mapIdToCategory)
+                ?.let(supportedCategories::mapIdToCategory)
             val fileDownloadLink = html.selectFirst(FILE_DOWNLOAD_LINK)?.attr("abs:href")
 
             TorrentDetails(
