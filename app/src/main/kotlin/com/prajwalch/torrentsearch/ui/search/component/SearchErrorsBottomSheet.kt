@@ -221,9 +221,24 @@ private fun ErrorItemCard(
 private fun ErrorItem.supportingText(): String {
     val resId = when (this.state) {
         ErrorItem.State.Active -> when (this.providerError.kind) {
-            SearchProviderError.Kind.Crash -> R.string.search_error_kind_crash
+            SearchProviderError.Kind.Unreachable -> {
+                R.string.search_error_kind_unreachable
+            }
+
+            SearchProviderError.Kind.Timeout -> {
+                R.string.search_error_kind_timeout
+            }
+
+            SearchProviderError.Kind.SecureConnectionFailed -> {
+                R.string.search_error_kind_secure_connection_failed
+            }
+
             SearchProviderError.Kind.CloudflareChallenge -> {
                 R.string.search_error_kind_cloudflare_challenge
+            }
+
+            SearchProviderError.Kind.Crash -> {
+                R.string.search_error_kind_crash
             }
         }
 

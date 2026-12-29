@@ -32,8 +32,11 @@ data class SearchProviderError(
      * Represents an error category.
      */
     enum class Kind {
-        Crash,
+        Unreachable,
+        Timeout,
+        SecureConnectionFailed,
         CloudflareChallenge,
+        Crash,
     }
 
     /**
@@ -41,7 +44,10 @@ data class SearchProviderError(
      */
     val isRetryable: Boolean
         get() = when (kind) {
-            Kind.Crash -> true
+            Kind.Unreachable -> true
+            Kind.Timeout -> true
+            Kind.SecureConnectionFailed -> true
             Kind.CloudflareChallenge -> false
+            Kind.Crash -> true
         }
 }

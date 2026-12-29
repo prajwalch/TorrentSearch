@@ -127,8 +127,11 @@
     <string name="search_results_count_format">%1$s results for \'%2$s\' (%3$s)</string>
     <string name="search_results_count_with_hidden_format">%1$d results for \'%2$s\' (%3$s), %4$d hidden</string>
     <string name="search_errors_bottom_sheet_title">Failed search providers</string>
-    <string name="search_error_kind_crash">Crashed</string>
+    <string name="search_error_kind_unreachable">Unreachable</string>
+    <string name="search_error_kind_timeout">Connection timeout</string>
+    <string name="search_error_kind_secure_connection_failed">Secure connection failed</string>
     <string name="search_error_kind_cloudflare_challenge">Cloudflare challenge encountered</string>
+    <string name="search_error_kind_crash">Crashed</string>
     <string name="search_error_status_retrying">Retrying…</string>
     <string name="search_error_status_resolved">Resolved</string>
     <string name="search_title_stack_trace">Stack trace</string>

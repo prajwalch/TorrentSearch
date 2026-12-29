@@ -1,7 +1,6 @@
 package com.prajwalch.torrentsearch.domain
 
 import android.net.Uri
-import android.util.Log
 
 import com.prajwalch.torrentsearch.data.repository.SettingsRepository
 import com.prajwalch.torrentsearch.domain.model.Category
@@ -14,6 +13,9 @@ import com.prajwalch.torrentsearch.domain.model.Torrent
 import com.prajwalch.torrentsearch.network.CloudflareChallengeException
 import com.prajwalch.torrentsearch.provider.SearchProvider
 import com.prajwalch.torrentsearch.provider.SearchProviderId
+
+import io.ktor.client.network.sockets.ConnectTimeoutException
+import io.ktor.client.plugins.HttpRequestTimeoutException
 
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.PersistentList
@@ -32,14 +34,17 @@ import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.launch
 
+import java.net.ConnectException
+import java.net.NoRouteToHostException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+
+import javax.net.ssl.SSLException
+
 class TorrentQueryService(
     private val searchProviderManager: SearchProviderManager,
     private val settingsRepository: SettingsRepository,
 ) {
-    private companion object {
-        private const val TAG = "TorrentQueryService"
-    }
-
     private val torrentIdToMagnetUri = mutableMapOf<String, String>()
 
     fun searchTorrents(query: String, category: Category): Flow<SearchResults> = flow {
@@ -58,7 +63,7 @@ class TorrentQueryService(
         val encodedQuery = Uri.encode(query)!!
         enabledProviders.forEach {
             launch {
-                val result = runCatchingProvider(it) { search(encodedQuery, category) }
+                val result = runProvider(it) { search(encodedQuery, category) }
                 send(result)
             }
         }
@@ -100,7 +105,7 @@ class TorrentQueryService(
         val searchProvider = searchProviderManager.findEnabledProvider(providerId)
             ?: error("Couldn't find a provider with an id '$providerId'")
 
-        return runCatchingProvider(searchProvider) {
+        return runProvider(searchProvider) {
             search(query, category).toImmutableList()
         }
     }
@@ -108,7 +113,7 @@ class TorrentQueryService(
     fun getLatestTorrents(category: Category): Flow<PersistentList<Torrent>> = channelFlow {
         searchProviderManager.getEnabledLatestTorrentsProviders(category).forEach {
             launch {
-                runCatchingProvider(it) { getLastestTorrents(category) }
+                runProvider(it) { getLastestTorrents(category) }
                     .getOrNull()
                     ?.let { torrents -> send(torrents) }
             }
@@ -123,7 +128,7 @@ class TorrentQueryService(
     fun getTopTorrents(category: Category): Flow<PersistentList<Torrent>> = channelFlow {
         searchProviderManager.getEnabledTopTorrentsProviders(category).forEach {
             launch {
-                runCatchingProvider(it) { getTopTorrents(category) }
+                runProvider(it) { getTopTorrents(category) }
                     .getOrNull()
                     ?.let { torrents -> send(torrents) }
             }
@@ -148,42 +153,46 @@ class TorrentQueryService(
             ?: GetTorrentDetailsResponse.Unavailable
     }
 
-    private suspend fun <P : SearchProvider, T> runCatchingProvider(
-        provider: P, action: suspend P.() -> T,
+    private suspend fun <P : SearchProvider, T> runProvider(
+        provider: P,
+        action: suspend P.() -> T,
     ): SearchProviderResult<T> = try {
-        val result = provider.action()
-
-        if (result is List<*>) {
-            Log.i(TAG, "${provider.name} succeed with ${result.size} results")
-        } else {
-            Log.i(TAG, "${provider.name} completed successfully")
-        }
-
-        SearchProviderResult.Success(result)
-    } catch (e: CancellationException) {
-        Log.i(TAG, "${provider.name} got canceled")
-
-        throw e
+        SearchProviderResult.Success(provider.action())
+    } catch (cause: CancellationException) {
+        throw cause
     } catch (cause: Exception) {
-        Log.e(TAG, "${provider.name} crashed", cause)
+        val errorKind = when (cause) {
+            // Unreachable
+            is UnknownHostException,
+            is NoRouteToHostException,
+            is ConnectTimeoutException,
+            is ConnectException,
+                -> SearchProviderError.Kind.Unreachable
 
-        val errorKind = if (cause is CloudflareChallengeException) {
-            Log.i(TAG, "Locking ${provider.name} (${provider.id})")
-            searchProviderManager.lockProvider(provider.id)
+            // Timeout
+            is HttpRequestTimeoutException,
+            is SocketTimeoutException,
+                -> SearchProviderError.Kind.Timeout
 
-            SearchProviderError.Kind.CloudflareChallenge
-        } else {
-            SearchProviderError.Kind.Crash
+            // Secure connection
+            is SSLException -> SearchProviderError.Kind.SecureConnectionFailed
+
+            // App related
+            is CloudflareChallengeException -> {
+                searchProviderManager.lockProvider(provider.id)
+                SearchProviderError.Kind.CloudflareChallenge
+            }
+
+            else -> SearchProviderError.Kind.Crash
         }
 
-        val error = SearchProviderError(
+        SearchProviderError(
             providerId = provider.id,
             providerName = provider.name,
             providerUrl = provider.url,
             kind = errorKind,
             cause = cause,
-        )
-        SearchProviderResult.Error(error)
+        ).let { SearchProviderResult.Error(it) }
     }
 
     suspend fun getMagnetUri(
