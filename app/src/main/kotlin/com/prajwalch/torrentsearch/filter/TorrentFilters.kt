@@ -7,7 +7,9 @@ import com.prajwalch.torrentsearch.filter.TorrentFilters.normalizeForMatching
 import java.text.Normalizer
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.temporal.WeekFields
 import java.util.Locale
 
@@ -35,44 +37,24 @@ object TorrentFilters {
         return { it.uploadDate?.toLocalDate() == todayDate }
     }
 
-    fun uploadedYesterday(): TorrentFilterPredicate {
-        val todayDate = LocalDate.now()
+    fun uploadedYesterday(todayDate: LocalDate = LocalDate.now()): TorrentFilterPredicate {
+        val yesterdayDate = todayDate.minusDays(1)
 
-        return blk@{
-            if (it.uploadDate == null) return@blk false
-
-            val uploadDate = it.uploadDate.toLocalDate()
-            (uploadDate.year == todayDate.year) &&
-                    (uploadDate.month == todayDate.month) &&
-                    (uploadDate.dayOfMonth == (todayDate.dayOfMonth - 2))
-        }
+        return { it.uploadDate?.toLocalDate() == yesterdayDate }
     }
 
-    fun uploadedLastWeek(): TorrentFilterPredicate {
-        val todayDate = LocalDate.now()
+    fun uploadedLastWeek(todayDate: LocalDate = LocalDate.now()): TorrentFilterPredicate {
         val weekField = WeekFields.of(Locale.getDefault()).dayOfWeek()
-        val lastWeekSaturday = todayDate.dayOfMonth - todayDate.get(weekField)
-        val lastWeekSunday = lastWeekSaturday - 6
+        val lastWeekEnd = todayDate.minusDays(todayDate.getLong(weekField))
+        val lastWeekStart = lastWeekEnd.minusDays(6)
 
-        return blk@{
-            if (it.uploadDate == null) return@blk true
-
-            val uploadDate = it.uploadDate.toLocalDate()
-            (uploadDate.year == todayDate.year) &&
-                    (uploadDate.month == todayDate.month) &&
-                    (uploadDate.dayOfMonth in lastWeekSunday..lastWeekSaturday)
-        }
+        return uploadedIn(lastWeekStart..lastWeekEnd)
     }
 
-    fun uploadedLastMonth(): TorrentFilterPredicate {
-        val todayDate = LocalDate.now()
+    fun uploadedLastMonth(todayDate: LocalDate = LocalDate.now()): TorrentFilterPredicate {
+        val lastMonth = YearMonth.from(todayDate).minusMonths(1)
 
-        return blk@{
-            if (it.uploadDate == null) return@blk false
-
-            val uploadDate = it.uploadDate.toLocalDate()
-            (uploadDate.year == todayDate.year) && (uploadDate.month == (todayDate.month - 1))
-        }
+        return uploadedIn(lastMonth.atDay(1)..lastMonth.atEndOfMonth())
     }
 
     fun uploadedLastYear(): TorrentFilterPredicate {
@@ -81,25 +63,21 @@ object TorrentFilters {
         return { it.uploadDate?.toLocalDate()?.year == (todayDate.year - 1) }
     }
 
+    /**
+     * Keeps torrents uploaded from the start date to the end date, both included.
+     *
+     * The date picker returns each selected date as midnight in UTC, so the
+     * dates must be read back in UTC and not in the time zone of the device.
+     */
     fun uploadedBetween(startDateMillis: Long, endDateMillis: Long): TorrentFilterPredicate {
-        val startDate = LocalDate.ofInstant(
-            Instant.ofEpochMilli(startDateMillis),
-            ZoneId.systemDefault()
-        )
-        val endDate = LocalDate.ofInstant(
-            Instant.ofEpochMilli(endDateMillis),
-            ZoneId.systemDefault()
-        )
+        val startDate = LocalDate.ofInstant(Instant.ofEpochMilli(startDateMillis), ZoneOffset.UTC)
+        val endDate = LocalDate.ofInstant(Instant.ofEpochMilli(endDateMillis), ZoneOffset.UTC)
 
-        return blk@{
-            if (it.uploadDate == null) return@blk false
-
-            val uploadDate = it.uploadDate.toLocalDate()
-            (uploadDate.year in startDate.year..endDate.year) &&
-                    (uploadDate.month in startDate.month..endDate.month) &&
-                    (uploadDate.dayOfMonth in startDate.dayOfMonth..endDate.dayOfMonth)
-        }
+        return uploadedIn(startDate..endDate)
     }
+
+    private fun uploadedIn(dates: ClosedRange<LocalDate>): TorrentFilterPredicate =
+        { torrent -> torrent.uploadDate?.let { it.toLocalDate() in dates } ?: false }
 
     private fun Instant.toLocalDate(): LocalDate = atZone(ZoneId.systemDefault()).toLocalDate()
 
