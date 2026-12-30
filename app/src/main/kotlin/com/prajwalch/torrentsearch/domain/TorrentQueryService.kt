@@ -36,6 +36,7 @@ import kotlinx.coroutines.launch
 
 import java.net.ConnectException
 import java.net.NoRouteToHostException
+import java.net.SocketException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 
@@ -167,6 +168,7 @@ class TorrentQueryService(
             is NoRouteToHostException,
             is ConnectTimeoutException,
             is ConnectException,
+            is SocketException,
                 -> SearchProviderError.Kind.Unreachable
 
             // Timeout
